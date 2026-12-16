@@ -1,0 +1,37 @@
+{
+  "id": "salesforce_lwc_security",
+  "title": "LWC security",
+  "description": "What the LWC receives vs uses vs shows; client-side checks that are not boundaries.",
+  "status": "active",
+  "covers_rules": [
+    "LWC-RESP-001",
+    "LWC-RESP-002",
+    "LWC-RESP-003",
+    "LWC-RESP-004",
+    "LWC-RESP-005",
+    "LWC-RESP-006",
+    "TRUST-001",
+    "TRUST-002",
+    "TRUST-003",
+    "TRUST-004"
+  ],
+  "audit_guidance": [
+    "Compare JSON returned by Apex with the fields referenced in JS/HTML",
+    "Judge authorization before calling data exposure a vulnerability",
+    "Frontend is never a security boundary"
+  ],
+  "expected_evidence": [
+    "HAR entry + JSON path",
+    "LWC source line"
+  ],
+  "references": [
+    {
+      "title": "LWC Developer Guide - Call Apex Methods",
+      "url": "https://developer.salesforce.com/docs/platform/lwc/guide/apex.html"
+    },
+    {
+      "title": "OWASP API Security 2023 - API3 BOPLA",
+      "url": "https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+    }
+  ]
+}

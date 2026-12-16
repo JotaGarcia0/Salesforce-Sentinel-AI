@@ -1,0 +1,386 @@
+{
+  "id": "salesforce_guest_user_security",
+  "title": "Guest and external user security (Experience Cloud)",
+  "description": "Controls from 'Develop Secure Sites: Authenticated and Guest Users': declarative access, security model, Apex class access, flows, SOQL injection and guest guidelines.",
+  "status": "active",
+  "audit_guidance": [
+    "Guest and external users are different populations: judge each finding against the identity that made the call",
+    "Black box can inventory what is reachable; proving over-permission needs active read tests in phase 3 with approval",
+    "Never report a control as met just because nothing was observed: say 'not verified'"
+  ],
+  "expected_evidence": [
+    "Observed Apex calls per identity",
+    "UI API responses per identity (phase 3)",
+    "Query error responses"
+  ],
+  "references": [
+    {
+      "title": "Develop Secure Sites: Authenticated and Guest Users",
+      "url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-authenticated-and-guest-users.html"
+    },
+    {
+      "title": "Unauthenticated Guest User Guidelines",
+      "url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-user-guidelines.html"
+    }
+  ],
+  "checks": [
+    {
+      "id": "XC-DECL-001",
+      "title": "External users can read only the objects they need",
+      "requirement": "Granting object access lets external users read it through standard controllers, so grant only what users may use without mediation.",
+      "section": "Limit Declarative Access",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-users-declarative-access.html",
+      "observability": "active_read",
+      "confidence": "direct",
+      "planned_phase": "phase3",
+      "applies_to": [
+        "guest",
+        "authenticated"
+      ],
+      "evidence_required": [
+        "UI API object-info / record responses per identity",
+        "identity used"
+      ],
+      "verification": "Enumerate the objects and records each identity can reach through the UI API (read-only) and compare with the expected access of the persona.",
+      "rule_ids": [
+        "ACTIVE-DECL-001"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-DECL-002",
+      "title": "External users hold no more than the permissions they need (create/update/delete)",
+      "requirement": "Create, update and delete access is exercised as granted; do not grant excess permissions, and guests are limited to read by policy.",
+      "section": "Limit Declarative Access; Guest User Security Policies",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-users-declarative-access.html",
+      "observability": "active_read",
+      "confidence": "inferred",
+      "planned_phase": "phase3",
+      "applies_to": [
+        "guest",
+        "authenticated"
+      ],
+      "evidence_required": [
+        "object-info createable/updateable/deletable flags per identity"
+      ],
+      "verification": "Read per-object permission flags exposed by the UI API for the identity. Proving a write really works needs a write test (not done without approval).",
+      "rule_ids": [
+        "ACTIVE-SHARE-001",
+        "ACTIVE-GUIDE-002"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-MODEL-001",
+      "title": "Controllers match the chosen security model (with sharing vs without sharing + procedural checks)",
+      "requirement": "Use the declarative model with 'with sharing' controllers when possible; a custom model requires removing declarative access and enforcing rules in code.",
+      "section": "Determine a Security Model",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-users-choosing-model.html",
+      "observability": "not_observable",
+      "confidence": "direct",
+      "planned_phase": "future_white_box",
+      "applies_to": [
+        "guest",
+        "authenticated"
+      ],
+      "evidence_required": [
+        "Apex class declaration",
+        "profile / permission set metadata"
+      ],
+      "verification": "The sharing keyword and permissions are server-side facts; black box can only infer behaviour (see XC-MODEL-002).",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-MODEL-002",
+      "title": "Behaviour of exposed controllers is consistent with the intended model",
+      "requirement": "Where a custom model is used, procedural checks must hold; where declarative, sharing/CRUD/FLS must hold.",
+      "section": "Determine a Security Model",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-users-choosing-model.html",
+      "observability": "active_read",
+      "confidence": "inferred",
+      "planned_phase": "phase3",
+      "applies_to": [
+        "guest",
+        "authenticated"
+      ],
+      "evidence_required": [
+        "responses to the same call with USER_A vs USER_B vs guest"
+      ],
+      "verification": "Differential testing of observed Apex calls across synthetic identities, read-only methods first.",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-GUIDE-001",
+      "title": "Guests do not look up records by raw record Id",
+      "requirement": "Do not let guests look records up by record Id unless public; use an encrypted/opaque token instead.",
+      "section": "Unauthenticated Guest User Guidelines - Encrypt Record IDs",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-user-guidelines.html",
+      "observability": "passive",
+      "confidence": "inferred",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "guest"
+      ],
+      "evidence_required": [
+        "guest-context requests carrying 15/18-char record Ids as lookup parameters"
+      ],
+      "verification": "Flag observed guest calls whose parameters are raw Salesforce Ids; real exposure is confirmed in phase 3 by Id tampering.",
+      "rule_ids": [
+        "POSTURE-GUEST-001"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-GUIDE-002",
+      "title": "Data readable by guests is intentionally public",
+      "requirement": "Letting guests read records exposes the data to the public; review exactly what is shared.",
+      "section": "Unauthenticated Guest User Guidelines - Read Records",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-user-guidelines.html",
+      "observability": "active_read",
+      "confidence": "direct",
+      "planned_phase": "phase3",
+      "applies_to": [
+        "guest"
+      ],
+      "evidence_required": [
+        "records/fields returned to an unauthenticated session"
+      ],
+      "verification": "Enumerate (read-only) which entities and records a guest can read and flag sensitive ones for human review.",
+      "rule_ids": [
+        "ACTIVE-GUIDE-001"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-GUIDE-003",
+      "title": "Guest create access is limited to intended objects",
+      "requirement": "Create access for guests is granted through the guest profile on the specific objects needed.",
+      "section": "Unauthenticated Guest User Guidelines - Create Records",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-user-guidelines.html",
+      "observability": "active_read",
+      "confidence": "inferred",
+      "planned_phase": "phase3",
+      "applies_to": [
+        "guest"
+      ],
+      "evidence_required": [
+        "object-info createable flag for guest"
+      ],
+      "verification": "Read the createable flag per object for the guest; creating records to prove it needs explicit approval and synthetic data.",
+      "rule_ids": [
+        "ACTIVE-GUIDE-002"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-GUIDE-004",
+      "title": "Guest updates require a verified token and run in controlled system context",
+      "requirement": "Guest updates must run in system context after verifying a previously issued token and record ownership data.",
+      "section": "Unauthenticated Guest User Guidelines - Update Records",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-user-guidelines.html",
+      "observability": "active_write",
+      "confidence": "direct",
+      "planned_phase": "phase3",
+      "applies_to": [
+        "guest"
+      ],
+      "evidence_required": [
+        "observed guest update calls",
+        "result of replaying with a foreign/forged token (synthetic records only)"
+      ],
+      "verification": "Observe update calls available to guests; test token validation with a synthetic record only after human approval.",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-APEX-001",
+      "title": "Inventory of Apex methods called by guest/external users",
+      "requirement": "Guest and external users should be able to call only the classes they must call.",
+      "section": "Limit Access to Apex Classes",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-users-apex-access.html",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "guest",
+        "authenticated"
+      ],
+      "evidence_required": [
+        "observed Class.method calls per identity"
+      ],
+      "verification": "List the Apex methods observed in traffic per identity; this is what is demonstrably reachable, not the full allowed set.",
+      "rule_ids": [],
+      "implemented": true
+    },
+    {
+      "id": "XC-APEX-002",
+      "title": "No unneeded Apex classes callable by guest/external users",
+      "requirement": "Exposed methods (@AuraEnabled, @InvocableMethod, @RestResource, webservice) are callable with arbitrary parameters if the class is permitted.",
+      "section": "Limit Access to Apex Classes",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-users-apex-access.html",
+      "observability": "active_write",
+      "confidence": "direct",
+      "planned_phase": "phase3",
+      "applies_to": [
+        "guest",
+        "authenticated"
+      ],
+      "evidence_required": [
+        "response of probing classes/methods not seen in normal use"
+      ],
+      "verification": "Probe candidate methods per identity (read-only ones first). Side effects of an unknown method cannot be ruled out, so it needs approval.",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-APEX-003",
+      "title": "Apex REST endpoints are not open to guests beyond need",
+      "requirement": "@RestResource classes are subject to the same class-access restriction.",
+      "section": "Limit Access to Apex Classes",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-users-apex-access.html",
+      "observability": "active_read",
+      "confidence": "direct",
+      "planned_phase": "phase3",
+      "applies_to": [
+        "guest",
+        "authenticated"
+      ],
+      "evidence_required": [
+        "responses from /services/apexrest/ paths observed or discovered"
+      ],
+      "verification": "Check observed apexrest paths and, with approval, GET-probe them as the guest identity.",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-FLOW-001",
+      "title": "Flows are exposed individually to guest/external profiles",
+      "requirement": "Override flow permission so only specific profiles/permission sets or the guest profile of the site can run each flow.",
+      "section": "Flow Security; Allow Guest Users to Access Flows",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-users-flows.html",
+      "observability": "active_read",
+      "confidence": "direct",
+      "planned_phase": "phase3",
+      "applies_to": [
+        "guest",
+        "authenticated"
+      ],
+      "evidence_required": [
+        "flow names observed in traffic",
+        "result of starting flows not exposed in the UI"
+      ],
+      "verification": "Inventory flows observed per identity, then test (with approval) whether other flows can be started.",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-FLOW-002",
+      "title": "Screen flow inputs are not trusted",
+      "requirement": "A user allowed to run a screen flow can start it with their own parameters, view/modify start variables and cancel it.",
+      "section": "Flow Security",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-users-flows.html",
+      "observability": "active_write",
+      "confidence": "direct",
+      "planned_phase": "phase3",
+      "applies_to": [
+        "guest",
+        "authenticated"
+      ],
+      "evidence_required": [
+        "flow start parameters observed",
+        "effect of modified parameters on a synthetic record"
+      ],
+      "verification": "Identify flows whose start variables carry Ids or privileged values; confirm by tampering only with approval.",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-FLOW-003",
+      "title": "Subflows and invocable methods are not directly reachable",
+      "requirement": "Grant access only to the top-level flow; avoid granting access to subflows and to invocable Apex used by flows.",
+      "section": "Flow Security",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-users-flows.html",
+      "observability": "not_observable",
+      "confidence": "direct",
+      "planned_phase": "future_white_box",
+      "applies_to": [
+        "guest",
+        "authenticated"
+      ],
+      "evidence_required": [
+        "flow metadata",
+        "flow access / class access metadata"
+      ],
+      "verification": "Flow access lists are org configuration; black box can only try to start a subflow by name (see XC-FLOW-001).",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-SOQLI-001",
+      "title": "Dynamic SOQL/SOSL does not accept user-controlled structure",
+      "requirement": "User-controlled data in dynamic queries lets callers change the query structure or values; use bind variables.",
+      "section": "SOQL Injection",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-users-soql-injection.html",
+      "observability": "active_read",
+      "confidence": "direct",
+      "planned_phase": "phase3",
+      "applies_to": [
+        "guest",
+        "authenticated"
+      ],
+      "evidence_required": [
+        "response to benign-structure payloads (quote, boolean tail) vs baseline"
+      ],
+      "verification": "Send non-destructive injection probes to observed Apex methods that take string parameters; needs allowlist, rate limit and approval.",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-SOQLI-002",
+      "title": "Responses do not reveal query errors",
+      "requirement": "Query construction problems surface as errors; they hint at dynamic queries.",
+      "section": "SOQL Injection",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-users-soql-injection.html",
+      "observability": "passive",
+      "confidence": "inferred",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "guest",
+        "authenticated"
+      ],
+      "evidence_required": [
+        "response bodies with query error text (e.g. malformed query messages)"
+      ],
+      "verification": "Search captured responses for query-parse errors; a hit is a lead for XC-SOQLI-001, not a confirmed injection.",
+      "rule_ids": [
+        "POSTURE-ERR-001"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-SOQLI-003",
+      "title": "WITH SECURITY_ENFORCED is not used as an injection control",
+      "requirement": "That keyword protects SELECT/FROM only, not WHERE clauses.",
+      "section": "SOQL Injection",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-users-soql-injection.html",
+      "observability": "not_observable",
+      "confidence": "direct",
+      "planned_phase": "future_white_box",
+      "applies_to": [
+        "guest",
+        "authenticated"
+      ],
+      "evidence_required": [
+        "Apex source"
+      ],
+      "verification": "Source-level property; not decidable from outside.",
+      "rule_ids": [],
+      "implemented": false
+    }
+  ],
+  "schema_version": 2,
+  "retrieved_on": "2026-12-14",
+  "covers_rules": []
+}

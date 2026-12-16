@@ -1,0 +1,32 @@
+{
+  "id": "salesforce_apex_security",
+  "title": "Apex security",
+  "description": "SOQL injection, CRUD/FLS, sharing, DML and error handling in Apex.",
+  "status": "active",
+  "covers_rules": [
+    "APEX-SOQLI-001",
+    "AURA-CRUD-001",
+    "AURA-ERR-001"
+  ],
+  "audit_guidance": [
+    "Prefer bind variables / Database.queryWithBinds",
+    "Use WITH USER_MODE or stripInaccessible"
+  ],
+  "expected_evidence": [
+    "Apex file/line"
+  ],
+  "references": [
+    {
+      "title": "Salesforce Secure Coding Guide",
+      "url": "https://developer.salesforce.com/docs/atlas.en-us.secure_coding_guide.meta/secure_coding_guide/"
+    },
+    {
+      "title": "Apex Developer Guide - Enforcing Object and Field Permissions",
+      "url": "https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_classes_perms_enforcing.htm"
+    },
+    {
+      "title": "Apex Developer Guide - Enforce User Mode for Database Operations",
+      "url": "https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_classes_enforce_usermode.htm"
+    }
+  ]
+}

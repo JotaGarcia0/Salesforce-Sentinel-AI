@@ -1,0 +1,24 @@
+{
+  "id": "business_logic_security",
+  "title": "Business logic security",
+  "description": "Price/discount/quantity/status tampering and approval bypass.",
+  "status": "active",
+  "covers_rules": [
+    "AURA-BIZ-001",
+    "TRUST-002",
+    "TRUST-003"
+  ],
+  "audit_guidance": [
+    "Server must recompute prices and validate state transitions"
+  ],
+  "expected_evidence": [
+    "Apex line",
+    "LWC line"
+  ],
+  "references": [
+    {
+      "title": "OWASP API Security 2023 - API6 Sensitive Business Flows",
+      "url": "https://owasp.org/API-Security/editions/2023/en/0xa6-unrestricted-access-to-sensitive-business-flows/"
+    }
+  ]
+}

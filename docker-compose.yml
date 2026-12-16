@@ -1,0 +1,31 @@
+﻿# Both ports are published on the loopback interface only: there is no authentication layer in this version.
+# Secrets come from .env (never baked into the image). Without SENTINEL_ANTHROPIC_API_KEY the platform runs rules-only.
+services:
+  api:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - sentinel-data:/data
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  ui:
+    build: .
+    command: ["streamlit", "run", "src/sentinel/ui/app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+    environment:
+      SENTINEL_API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8501:8501"
+
+volumes:
+  sentinel-data:

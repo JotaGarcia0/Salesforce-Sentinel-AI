@@ -1,0 +1,28 @@
+{
+  "id": "cross_tenant_security",
+  "title": "Cross-tenant security",
+  "description": "Isolation between customer accounts (ACCOUNT_A vs ACCOUNT_B).",
+  "status": "active",
+  "covers_rules": [
+    "LWC-RESP-004",
+    "AURA-BOLA-001"
+  ],
+  "audit_guidance": [
+    "Use synthetic USER_A/USER_B; never real customer data",
+    "Foreign-tenant markers in a user's responses are strong signals but still need validation"
+  ],
+  "expected_evidence": [
+    "Foreign Ids/markers in HAR",
+    "two-user test run (Phase 3)"
+  ],
+  "references": [
+    {
+      "title": "OWASP API Security 2023 - API1 BOLA",
+      "url": "https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/"
+    },
+    {
+      "title": "OWASP Top 10 2021 - A01 Broken Access Control",
+      "url": "https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
+    }
+  ]
+}

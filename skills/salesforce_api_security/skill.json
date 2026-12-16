@@ -1,0 +1,19 @@
+{
+  "id": "salesforce_api_security",
+  "title": "Salesforce API security",
+  "description": "REST/Apex REST authorization, OAuth scopes, rate limiting.",
+  "status": "planned",
+  "covers_rules": [],
+  "audit_guidance": [
+    "Agent 05 is not implemented in Phase 1"
+  ],
+  "expected_evidence": [
+    "HTTP traces"
+  ],
+  "references": [
+    {
+      "title": "OWASP API Security Top 10 2023",
+      "url": "https://owasp.org/API-Security/editions/2023/en/0x11-t10/"
+    }
+  ]
+}

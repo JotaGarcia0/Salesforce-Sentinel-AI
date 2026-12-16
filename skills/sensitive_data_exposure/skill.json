@@ -1,0 +1,26 @@
+{
+  "id": "sensitive_data_exposure",
+  "title": "Sensitive data exposure",
+  "description": "Credentials, PII, financial and commercial data returned by the server.",
+  "status": "active",
+  "covers_rules": [
+    "LWC-RESP-001",
+    "LWC-RESP-002",
+    "LWC-RESP-003",
+    "AURA-EXPOSE-001"
+  ],
+  "audit_guidance": [
+    "Seller-internal commercial fields (cost, margin) are never customer-facing",
+    "Own-account PII is not automatically a leak"
+  ],
+  "expected_evidence": [
+    "JSON path",
+    "masked value"
+  ],
+  "references": [
+    {
+      "title": "OWASP API Security 2023 - API3 BOPLA",
+      "url": "https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+# Secrets and environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Runtime data (audits, HARs, reports, SQLite) - may contain sensitive captures
+data/
+out/
+*.har
+!fixtures/har/*.har
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Playwright / editor / OS
+.playwright/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

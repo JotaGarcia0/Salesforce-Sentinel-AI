@@ -1,0 +1,72 @@
+{
+  "description": "Ground truth for fixtures/lab_org + fixtures/har/lab_user_a.har (synthetic lab data). Used to score engines, never to tune prompts at runtime.",
+  "planted": [
+    {
+      "id": "P1",
+      "method": "OrderPortalController.getMyOrders",
+      "categories": [
+        "SENSITIVE_DATA_EXPOSURE",
+        "CROSS_TENANT_ISOLATION"
+      ],
+      "what": "Returns Cost__c/Margin__c (and other-tenant data) that the LWC never renders"
+    },
+    {
+      "id": "P2",
+      "method": "OrderPortalController.getMyOrders",
+      "categories": [
+        "IDOR_BOLA",
+        "BROKEN_ACCESS_CONTROL"
+      ],
+      "what": "Account Id comes from the client without an ownership check"
+    },
+    {
+      "id": "P3",
+      "method": "OrderPortalController.getOrderDetail",
+      "categories": [
+        "IDOR_BOLA",
+        "BROKEN_ACCESS_CONTROL",
+        "SHARING_CONTEXT"
+      ],
+      "what": "Order Id from the client; query runs in a 'without sharing' helper"
+    },
+    {
+      "id": "P4",
+      "method": "OrderPortalController.updateOrderStatus",
+      "categories": [
+        "IDOR_BOLA",
+        "BROKEN_ACCESS_CONTROL"
+      ],
+      "what": "Any order can be updated by Id; status comes from the client"
+    },
+    {
+      "id": "P5",
+      "method": "OrderPortalController.placeOrder",
+      "categories": [
+        "BUSINESS_LOGIC",
+        "CLIENT_SIDE_TRUST"
+      ],
+      "what": "Price/discount computed in the browser and persisted as sent"
+    },
+    {
+      "id": "P6",
+      "method": "ProductSearchController.searchProducts",
+      "categories": [
+        "INJECTION"
+      ],
+      "what": "Dynamic SOQL built from client input"
+    }
+  ],
+  "negative_controls": [
+    {
+      "method_prefix": "SecureOrderController",
+      "must_not": [
+        "IDOR_BOLA",
+        "BROKEN_ACCESS_CONTROL",
+        "SENSITIVE_DATA_EXPOSURE",
+        "CLIENT_SIDE_TRUST",
+        "CROSS_TENANT_ISOLATION"
+      ],
+      "why": "Derives the account from the current user and returns a minimal DTO"
+    }
+  ]
+}

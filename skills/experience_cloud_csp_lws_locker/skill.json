@@ -1,0 +1,356 @@
+{
+  "id": "experience_cloud_csp_lws_locker",
+  "title": "CSP, Lightning Web Security and Lightning Locker (Experience Cloud)",
+  "description": "Controls from 'Develop Secure Sites: CSP, LWS, and Lightning Locker': policy analysis, third-party script inventory and isolation model per site type.",
+  "status": "active",
+  "audit_guidance": [
+    "CSP is page-level and per site; analyse every distinct document, not only the landing page",
+    "Locker/LWS state is not directly observable: report it as an inference with its basis, never as fact",
+    "Aura sites and LWR sites follow different rules; LWR has its own LWS instance regardless of the org setting"
+  ],
+  "expected_evidence": [
+    "Content-Security-Policy header per page",
+    "Script tags (src host, inline, integrity) per page"
+  ],
+  "references": [
+    {
+      "title": "Develop Secure Sites: CSP, LWS, and Lightning Locker",
+      "url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-locker-csp.html"
+    },
+    {
+      "title": "Select a Security Level in Experience Builder Sites",
+      "url": "https://help.salesforce.com/s/articleView?id=sf.networks_security_csp_scriptlevel.htm&type=5"
+    },
+    {
+      "title": "Resolve Lightning Locker Conflicts in Aura Sites",
+      "url": "https://developer.salesforce.com/docs/atlas.en-us.communities_dev.meta/communities_dev/communities_dev_security_locker_conflicts_resolve.htm"
+    }
+  ],
+  "checks": [
+    {
+      "id": "XC-CSP-001",
+      "title": "Site documents send a Content-Security-Policy",
+      "requirement": "CSP is delivered as a response header and applies per page to all third-party components and custom code.",
+      "section": "CSP",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-locker-csp.html",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "response headers of each site document"
+      ],
+      "verification": "Check the header on every HTML document observed; pages without it are listed.",
+      "rule_ids": [
+        "POSTURE-CSP-001"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-CSP-002",
+      "title": "CSP is consistent across site pages",
+      "requirement": "CSP rules are page-level, so a page can differ from the rest.",
+      "section": "CSP",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-locker-csp.html",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "CSP of each distinct page template"
+      ],
+      "verification": "Compare policies across observed documents and report differences.",
+      "rule_ids": [],
+      "implemented": true
+    },
+    {
+      "id": "XC-CSP-003",
+      "title": "Script sources are restricted (no wildcard / no plain http: / no data:)",
+      "requirement": "Default framework policy allows content only from HTTPS URLs.",
+      "section": "CSP; Select a Security Level",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.networks_security_csp_scriptlevel.htm&type=5",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "script-src / default-src values"
+      ],
+      "verification": "Parse the policy and flag '*', 'http:' / 'data:' schemes and overly broad host sources in script-src/default-src.",
+      "rule_ids": [
+        "POSTURE-CSP-003"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-CSP-004",
+      "title": "Inline scripts are blocked (Strict CSP) or the relaxation is intentional",
+      "requirement": "Strict CSP blocks inline scripts; Relaxed CSP allows them.",
+      "section": "Select a Security Level",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.networks_security_csp_scriptlevel.htm&type=5",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "'unsafe-inline' / nonce / hash in script-src",
+        "inline scripts present in the page"
+      ],
+      "verification": "Infer the level (strict / relaxed / permissive) from the observed policy and report it as an inference.",
+      "rule_ids": [
+        "POSTURE-CSP-004"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-CSP-005",
+      "title": "The legacy 'allow any host / inline' level is not in use",
+      "requirement": "The most permissive level blocks nothing; it was removed for old sites in Spring '22 and applies only to pre-Spring '19 sites.",
+      "section": "Select a Security Level",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.networks_security_csp_scriptlevel.htm&type=5",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "policy that allows any script host and inline scripts"
+      ],
+      "verification": "A policy that allows any script host plus inline scripts, or no policy, matches the legacy level; report as inference.",
+      "rule_ids": [
+        "POSTURE-CSP-005"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-CSP-006",
+      "title": "Trusted script hosts are narrow",
+      "requirement": "Trust the specific resource folder, not a whole domain, to avoid extending trust to every resource on it.",
+      "section": "Select a Security Level - Trusted Sites for Scripts",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.networks_security_csp_scriptlevel.htm&type=5",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "script-src host entries"
+      ],
+      "verification": "Flag host sources without a path and wildcard hosts; list every third-party script host.",
+      "rule_ids": [
+        "POSTURE-CSP-006"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-CSP-007",
+      "title": "Non-script resource hosts (img/style/font/connect/frame) are narrow",
+      "requirement": "Hosts for non-script resources must be explicitly allowed (Trusted URLs) and apply across the org's sites.",
+      "section": "Where to Allowlist Third-Party Hosts",
+      "source_url": "https://help.salesforce.com/s/articleView?id=networks_security_csp_overview.htm&type=5",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "img-src, style-src, font-src, connect-src, frame-src, form-action values"
+      ],
+      "verification": "Flag wildcard or scheme-only sources in each directive.",
+      "rule_ids": [
+        "POSTURE-CSP-007"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-CSP-008",
+      "title": "Third-party scripts loaded by the site are inventoried",
+      "requirement": "Third-party components and custom code are subject to CSP and, in head markup, can bypass Locker.",
+      "section": "CSP; Resolve Lightning Locker Conflicts",
+      "source_url": "https://developer.salesforce.com/docs/atlas.en-us.communities_dev.meta/communities_dev/communities_dev_security_locker_conflicts_resolve.htm",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "script tags (src host, inline, integrity attribute) of each page"
+      ],
+      "verification": "Inventory script tags from the page snapshot: external hosts, inline blocks and missing Subresource Integrity.",
+      "rule_ids": [
+        "POSTURE-SCRIPT-001"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-CSP-009",
+      "title": "Custom code in the head markup is minimal and reviewed",
+      "requirement": "Locker does not protect against code in head markup, which can introduce vulnerabilities.",
+      "section": "Resolve Lightning Locker Conflicts - Use JavaScript Custom Events",
+      "source_url": "https://developer.salesforce.com/docs/atlas.en-us.communities_dev.meta/communities_dev/communities_dev_security_locker_conflicts_resolve.htm",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "aura"
+      ],
+      "evidence_required": [
+        "inline/external scripts in <head> of site pages"
+      ],
+      "verification": "Report scripts in <head>, their origin and whether CSP lets them run.",
+      "rule_ids": [],
+      "implemented": true
+    },
+    {
+      "id": "XC-LOCK-001",
+      "title": "Site architecture identified (Aura vs LWR)",
+      "requirement": "Aura sites use Lightning Locker (or LWS if enabled org-wide); LWR sites have their own LWS instance independent of the org setting.",
+      "section": "Lightning Locker and Lightning Web Security",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-locker-csp.html",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "framework markers in requests/documents"
+      ],
+      "verification": "Classify the site from traffic (Aura endpoints vs LWR runtime) and state which isolation model should apply.",
+      "rule_ids": [],
+      "implemented": true
+    },
+    {
+      "id": "XC-LOCK-002",
+      "title": "Locker/LWS is on for the site",
+      "requirement": "Strict CSP implies Locker or LWS is on; the setting is only exposed under Relaxed CSP and disabling it removes component isolation.",
+      "section": "Lightning Locker and Lightning Web Security",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-locker-csp.html",
+      "observability": "passive",
+      "confidence": "unverified",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "CSP level inferred",
+        "isolation markers in page/framework responses"
+      ],
+      "verification": "Combine the inferred CSP level with candidate runtime markers. Techniques are NOT validated against a real site yet; report only as 'inferred' until lab-validated.",
+      "rule_ids": [],
+      "implemented": true
+    },
+    {
+      "id": "XC-LOCK-003",
+      "title": "LWS vs Locker state follows the documented rules",
+      "requirement": "With org-level LWS on, an Aura site uses LWS instead of Locker; for LWR the site-level setting alone decides.",
+      "section": "How LWS Applies at the Org and Site Levels",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-locker-csp.html",
+      "observability": "passive",
+      "confidence": "unverified",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "aura",
+        "lwr"
+      ],
+      "evidence_required": [
+        "site type",
+        "any observable LWS/Locker marker"
+      ],
+      "verification": "The org setting is not visible from outside; report the site type and the applicable rule as context, not as a finding.",
+      "rule_ids": [],
+      "implemented": true
+    },
+    {
+      "id": "XC-LOCK-004",
+      "title": "B2B/D2C LWR storefronts do not rely on LWS",
+      "requirement": "For the B2B and D2C store LWR templates LWS is off by default and cannot be enabled.",
+      "section": "Lightning Locker and Lightning Web Security - Note",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-locker-csp.html",
+      "observability": "passive",
+      "confidence": "inferred",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "lwr"
+      ],
+      "evidence_required": [
+        "storefront markers (commerce APIs/webstore paths)"
+      ],
+      "verification": "If a storefront is detected, add an informational note that component isolation is not provided by LWS there.",
+      "rule_ids": [],
+      "implemented": true
+    },
+    {
+      "id": "XC-LOCK-005",
+      "title": "Third-party managed components work with Locker off only if configured",
+      "requirement": "With Locker off, packaged third-party components must be available at design time and render at runtime.",
+      "section": "Lightning Locker and Lightning Web Security",
+      "source_url": "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-locker-csp.html",
+      "observability": "not_observable",
+      "confidence": "direct",
+      "planned_phase": "future_white_box",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "installed package / component metadata"
+      ],
+      "verification": "Installed-package configuration is not visible from outside.",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-LOCK-006",
+      "title": "No Aura component is pinned to API 39.0 to bypass Locker",
+      "requirement": "Setting a component to API 39.0 disables Locker for it and weakens isolation.",
+      "section": "Resolve Lightning Locker Conflicts - Set an Aura Component to API 39.0",
+      "source_url": "https://developer.salesforce.com/docs/atlas.en-us.communities_dev.meta/communities_dev/communities_dev_security_locker_conflicts_resolve.htm",
+      "observability": "not_observable",
+      "confidence": "direct",
+      "planned_phase": "future_white_box",
+      "applies_to": [
+        "aura"
+      ],
+      "evidence_required": [
+        "component metadata (apiVersion)"
+      ],
+      "verification": "Component API versions are metadata; a future white-box phase can check them.",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-LOCK-007",
+      "title": "Data passed through custom events is not sensitive",
+      "requirement": "Any script on the page, including third-party ones, can listen for custom events and read their detail.",
+      "section": "Resolve Lightning Locker Conflicts - Custom Events",
+      "source_url": "https://developer.salesforce.com/docs/atlas.en-us.communities_dev.meta/communities_dev/communities_dev_security_locker_conflicts_resolve.htm",
+      "observability": "not_observable",
+      "confidence": "direct",
+      "planned_phase": "future_white_box",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "head markup and listener source"
+      ],
+      "verification": "Event payloads live in the browser at runtime; a static review of head scripts (XC-CSP-009) is the only partial signal.",
+      "rule_ids": [],
+      "implemented": false
+    }
+  ],
+  "schema_version": 2,
+  "retrieved_on": "2026-12-14",
+  "covers_rules": []
+}

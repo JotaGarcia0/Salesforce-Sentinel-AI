@@ -1,0 +1,22 @@
+{
+  "id": "owasp_web_security",
+  "title": "OWASP web security",
+  "description": "OWASP Top 10 mapped to Salesforce web surfaces.",
+  "status": "seed",
+  "covers_rules": [
+    "RECON-HDR-001",
+    "RECON-INFO-001"
+  ],
+  "audit_guidance": [
+    "Map findings to Top 10 categories"
+  ],
+  "expected_evidence": [
+    "Finding references"
+  ],
+  "references": [
+    {
+      "title": "OWASP Top 10 2021",
+      "url": "https://owasp.org/Top10/"
+    }
+  ]
+}

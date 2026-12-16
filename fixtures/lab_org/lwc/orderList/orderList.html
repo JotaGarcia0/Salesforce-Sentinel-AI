@@ -1,0 +1,9 @@
+<template>
+    <template for:each={orders} for:item="order">
+        <div key={order.Id}>
+            <span>{order.OrderNumber}</span>
+            <span>{order.Status}</span>
+            <span>{order.TotalAmount}</span>
+        </div>
+    </template>
+</template>

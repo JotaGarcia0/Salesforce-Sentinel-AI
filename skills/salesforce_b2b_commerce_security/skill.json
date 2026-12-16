@@ -1,0 +1,30 @@
+{
+  "id": "salesforce_b2b_commerce_security",
+  "title": "B2B Commerce security",
+  "description": "Cart/order/catalog/price-book authorization and price integrity in B2B storefronts.",
+  "status": "seed",
+  "covers_rules": [
+    "AURA-BIZ-001",
+    "TRUST-002",
+    "TRUST-003",
+    "LWC-RESP-004"
+  ],
+  "audit_guidance": [
+    "Prices, discounts and quantities must be computed/validated server-side",
+    "A buyer must never read another account's orders or negotiated prices"
+  ],
+  "expected_evidence": [
+    "Apex code lines",
+    "HAR responses with foreign account data"
+  ],
+  "references": [
+    {
+      "title": "OWASP API Security 2023 - API6 Sensitive Business Flows",
+      "url": "https://owasp.org/API-Security/editions/2023/en/0xa6-unrestricted-access-to-sensitive-business-flows/"
+    },
+    {
+      "title": "OWASP API Security 2023 - API1 BOLA",
+      "url": "https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/"
+    }
+  ]
+}

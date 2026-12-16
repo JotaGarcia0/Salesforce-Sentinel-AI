@@ -1,0 +1,483 @@
+{
+  "id": "experience_cloud_site_hardening",
+  "title": "Experience Cloud site hardening (clickjack, authentication, encryption, cookies, sharing)",
+  "description": "Controls from the Help article 'Secure Your Experience Cloud Site' and its topics.",
+  "status": "active",
+  "audit_guidance": [
+    "Report what the transport and headers show; encryption at rest and sharing configuration are not visible from outside",
+    "Cookie values are never stored or shown; only names and attributes",
+    "Cross-user sharing checks need two synthetic identities and belong to phase 3"
+  ],
+  "expected_evidence": [
+    "Response headers per page",
+    "Set-Cookie attributes",
+    "Login page snapshot"
+  ],
+  "references": [
+    {
+      "title": "Secure Your Experience Cloud Site",
+      "url": "https://help.salesforce.com/s/articleView?id=sf.networks_security.htm&type=5"
+    },
+    {
+      "title": "Enable Clickjack Protection in Experience Cloud Sites",
+      "url": "https://help.salesforce.com/s/articleView?id=sf.networks_clickjack_protection.htm&type=5"
+    },
+    {
+      "title": "Authenticate Experience Cloud Site Users",
+      "url": "https://help.salesforce.com/s/articleView?id=sf.networks_authentication_options.htm&type=5"
+    },
+    {
+      "title": "Experience Cloud Cookies (Salesforce Platform Cookies)",
+      "url": "https://help.salesforce.com/s/articleView?id=xcloud.platform_cookies.htm&type=5"
+    }
+  ],
+  "checks": [
+    {
+      "id": "XC-CLICK-001",
+      "title": "Clickjack protection is present on site pages",
+      "requirement": "Pages should restrict who may frame them; Salesforce applies CSP frame-ancestors (it replaces the obsolete X-Frame-Options).",
+      "section": "Enable Clickjack Protection; Configure Clickjack Protection",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.networks_clickjack_protection.htm&type=5",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "frame-ancestors in CSP, X-Frame-Options on each site document"
+      ],
+      "verification": "Check each observed document for frame-ancestors or X-Frame-Options and list pages without either.",
+      "rule_ids": [
+        "POSTURE-CLICK-001"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-CLICK-002",
+      "title": "Framing level is not 'any page'",
+      "requirement": "The weakest level lets any external domain frame the site.",
+      "section": "Enable Clickjack Protection - levels",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.networks_clickjack_protection.htm&type=5",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "frame-ancestors value"
+      ],
+      "verification": "Infer the level: none / self / list of domains / any (absent header or '*'); report as inference.",
+      "rule_ids": [
+        "POSTURE-CLICK-002"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-CLICK-003",
+      "title": "Trusted framing domains are few and specific",
+      "requirement": "External framing should be limited to listed domains; up to 100 per Builder site and header size matters.",
+      "section": "Enable Clickjack Protection - Trusted Domains",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.networks_clickjack_protection.htm&type=5",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "frame-ancestors host list"
+      ],
+      "verification": "Flag wildcards, 'http:' sources, large lists and oversized CSP header.",
+      "rule_ids": [
+        "POSTURE-CLICK-003"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-CLICK-004",
+      "title": "Both Experience Builder and Visualforce pages are protected",
+      "requirement": "Mixed sites need clickjack protection in both locations.",
+      "section": "Enable Clickjack Protection - Tip",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.networks_clickjack_protection.htm&type=5",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "frame-ancestors / X-Frame-Options on Builder pages and on Visualforce/Force.com paths"
+      ],
+      "verification": "Compare headers between page families seen in traffic.",
+      "rule_ids": [],
+      "implemented": true
+    },
+    {
+      "id": "XC-AUTH-001",
+      "title": "Login page options are inventoried",
+      "requirement": "Users can sign in with username/password, SAML, authentication providers (e.g. social), passwordless and Login Discovery; self-registration may be offered.",
+      "section": "Authenticate Experience Cloud Site Users",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.networks_authentication_options.htm&type=5",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "login page HTML/snapshot"
+      ],
+      "verification": "From the login page already captured, list the visible sign-in methods and whether self-registration and 'forgot password' exist.",
+      "rule_ids": [],
+      "implemented": true
+    },
+    {
+      "id": "XC-AUTH-002",
+      "title": "Credentials are never sent in URLs and login uses HTTPS",
+      "requirement": "Authentication must run over secure connections.",
+      "section": "Authenticate Experience Cloud Site Users; Secure Connections",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.admin_sessions.htm&type=5",
+      "observability": "passive",
+      "confidence": "inferred",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "login request URLs and method"
+      ],
+      "verification": "Flag login requests carrying credentials or tokens in the query string or over http.",
+      "rule_ids": [
+        "POSTURE-AUTH-001",
+        "POSTURE-AUTH-002"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-AUTH-003",
+      "title": "MFA / identity verification is applied to external users",
+      "requirement": "MFA and verification methods (email, SMS, TOTP, passkeys) are configured per org/site.",
+      "section": "Define Identity Verification Settings; Passwordless Login",
+      "source_url": "https://help.salesforce.com/s/articleView?id=xcloud.security_auth_setup_identity_verification.htm&type=5",
+      "observability": "passive",
+      "confidence": "inferred",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "authenticated"
+      ],
+      "evidence_required": [
+        "verification pages seen during the tester's login"
+      ],
+      "verification": "Only visible if the tester's login flow is captured (a verification challenge appears). Absence in a capture does not prove MFA is off.",
+      "rule_ids": [],
+      "implemented": true
+    },
+    {
+      "id": "XC-AUTH-004",
+      "title": "Self-registration abuse resistance",
+      "requirement": "Self-registration lets visitors create accounts for business or person accounts.",
+      "section": "Salesforce Customer Identity - Self-Registration",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.networks_authentication_options.htm&type=5",
+      "observability": "active_write",
+      "confidence": "direct",
+      "planned_phase": "phase3",
+      "applies_to": [
+        "guest"
+      ],
+      "evidence_required": [
+        "registration form behaviour with synthetic data"
+      ],
+      "verification": "Creating accounts is state-changing: only with explicit approval and synthetic identities.",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-AUTH-005",
+      "title": "Session settings (lock to domain, HttpOnly requirement, timeouts) are hardened",
+      "requirement": "Session settings are org configuration.",
+      "section": "Modify Session Security Settings",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.admin_sessions.htm&type=5",
+      "observability": "not_observable",
+      "confidence": "direct",
+      "planned_phase": "future_white_box",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "Session Settings metadata"
+      ],
+      "verification": "Only the visible effect (cookie flags) is observable, see XC-COOKIE-001.",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-ENC-001",
+      "title": "Transport is HTTPS with HSTS",
+      "requirement": "Salesforce requires HTTPS and upgrades HTTP via HSTS; third-party domains must also use HTTPS.",
+      "section": "Secure Connections (HTTPS) Settings; Encrypt Site Data",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.admin_sessions.htm&type=5",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "Strict-Transport-Security header",
+        "http:// URLs in captured traffic"
+      ],
+      "verification": "Check HSTS (max-age, includeSubDomains) and flag any non-HTTPS resource observed (mixed content).",
+      "rule_ids": [
+        "POSTURE-TLS-001",
+        "POSTURE-TLS-002"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-ENC-002",
+      "title": "HTTP is redirected to HTTPS",
+      "requirement": "HTTP requests are upgraded to HTTPS.",
+      "section": "Secure Connections (HTTPS) Settings",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.admin_sessions.htm&type=5",
+      "observability": "active_read",
+      "confidence": "inferred",
+      "planned_phase": "phase3",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "response to a single http:// request to the site"
+      ],
+      "verification": "Needs one new request outside the captured traffic; done in phase 3 under the allowlist.",
+      "rule_ids": [
+        "ACTIVE-ENC-001"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-ENC-003",
+      "title": "Sensitive fields/files are encrypted at rest (Shield Platform Encryption)",
+      "requirement": "Shield encrypts supported fields, files and attachments at rest; it is distinct from TLS and chosen from a data classification.",
+      "section": "Encrypt Experience Cloud Site Data; Before You Encrypt",
+      "source_url": "https://help.salesforce.com/s/articleView?id=xcloud.security_shield_pe_prep.htm&type=5",
+      "observability": "not_observable",
+      "confidence": "direct",
+      "planned_phase": "future_white_box",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "Encryption policy / encrypted field metadata"
+      ],
+      "verification": "Encryption at rest is not visible to a client; explicitly reported as not verifiable in black box.",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-COOKIE-001",
+      "title": "Session cookies are Secure and HttpOnly",
+      "requirement": "Salesforce can require HttpOnly on the session cookie; session cookies should only travel over HTTPS.",
+      "section": "Modify Session Security Settings; Experience Cloud Cookies",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.admin_sessions.htm&type=5",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "Set-Cookie headers for session cookies (e.g. sid)"
+      ],
+      "verification": "Parse Set-Cookie attributes of session-bearing cookies; values are never stored (masked).",
+      "rule_ids": [
+        "RECON-COOKIE-001"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-COOKIE-002",
+      "title": "Cookies declare SameSite",
+      "requirement": "Cookie attributes including SameSite can be set for custom cookies.",
+      "section": "Experience Cloud Cookies; Apex Cookie class",
+      "source_url": "https://help.salesforce.com/s/articleView?id=xcloud.platform_cookies.htm&type=5",
+      "observability": "passive",
+      "confidence": "inferred",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "Set-Cookie SameSite attribute"
+      ],
+      "verification": "Report cookies without SameSite and SameSite=None without Secure.",
+      "rule_ids": [
+        "POSTURE-COOKIE-001"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-COOKIE-003",
+      "title": "Cookie inventory matches the documented platform cookies",
+      "requirement": "Salesforce documents the required platform cookies and their purpose; others are custom or third party.",
+      "section": "Experience Cloud Cookies (Salesforce Platform Cookies)",
+      "source_url": "https://help.salesforce.com/s/articleView?id=xcloud.platform_cookies.htm&type=5",
+      "observability": "passive",
+      "confidence": "direct",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "names/attributes of all cookies set"
+      ],
+      "verification": "Classify cookies as documented platform / custom / third-party and flag custom cookies that look like they hold sensitive data.",
+      "rule_ids": [
+        "POSTURE-COOKIE-002"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-COOKIE-004",
+      "title": "Non-required cookies respect the consent mechanism",
+      "requirement": "Marketing, preference and statistics cookies must follow the visitor's consent.",
+      "section": "Experience Cloud Cookies; Cookie Consent",
+      "source_url": "https://help.salesforce.com/s/articleView?id=xcloud.platform_cookies.htm&type=5",
+      "observability": "passive",
+      "confidence": "inferred",
+      "planned_phase": "phase2",
+      "applies_to": [
+        "all"
+      ],
+      "evidence_required": [
+        "cookies set on first load before any consent interaction",
+        "CookieConsent / CookieConsentPolicy cookies"
+      ],
+      "verification": "Report non-required cookies observed on first load; whether that is a privacy issue depends on the client's consent policy.",
+      "rule_ids": [],
+      "implemented": true
+    },
+    {
+      "id": "XC-SHARE-001",
+      "title": "External org-wide defaults are Private where possible",
+      "requirement": "Keep external OWD Private so external users see only records they own or are shared.",
+      "section": "External User Access Best Practices",
+      "source_url": "https://help.salesforce.com/s/articleView?id=platform.networks_access_best_practices.htm&type=5",
+      "observability": "not_observable",
+      "confidence": "direct",
+      "planned_phase": "future_white_box",
+      "applies_to": [
+        "authenticated"
+      ],
+      "evidence_required": [
+        "Sharing settings metadata"
+      ],
+      "verification": "OWD is org metadata; the black-box proxy is cross-user access (XC-SHARE-002).",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-SHARE-002",
+      "title": "Authenticated external users see only records tied to their account/contact",
+      "requirement": "Sharing sets grant access via account/contact mapping; access should not extend to other accounts.",
+      "section": "Create a Sharing Set; External User Access Best Practices",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.networks_setting_light_users.htm&type=5",
+      "observability": "active_read",
+      "confidence": "direct",
+      "planned_phase": "phase3",
+      "applies_to": [
+        "authenticated"
+      ],
+      "evidence_required": [
+        "same read as USER_A and USER_B (different synthetic accounts)",
+        "foreign-account markers"
+      ],
+      "verification": "Differential read of the same objects/records with two synthetic identities from different accounts.",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-SHARE-003",
+      "title": "Guest access comes only from guest sharing rules and is read-only",
+      "requirement": "Guest sharing rules are criteria-based and grant read only; guests cannot update/delete, cannot have View/Modify All or own records.",
+      "section": "Create Guest User Sharing Rules; Guest User Security Policies",
+      "source_url": "https://help.salesforce.com/s/articleView?id=platform.security_sharing_rules_guest.htm&type=5",
+      "observability": "active_read",
+      "confidence": "direct",
+      "planned_phase": "phase3",
+      "applies_to": [
+        "guest"
+      ],
+      "evidence_required": [
+        "guest-visible records per object",
+        "object-info permission flags for guest"
+      ],
+      "verification": "Enumerate what the guest reads (UI API) and the permission flags exposed; rules themselves are metadata.",
+      "rule_ids": [
+        "ACTIVE-SHARE-001"
+      ],
+      "implemented": true
+    },
+    {
+      "id": "XC-SHARE-004",
+      "title": "Guests cannot see other site members",
+      "requirement": "Guests cannot have the View All Users permission; member visibility is configured per site.",
+      "section": "Guest User Security Policies",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.networks_guest_policies_timelines.htm&type=5",
+      "observability": "active_read",
+      "confidence": "inferred",
+      "planned_phase": "phase3",
+      "applies_to": [
+        "guest"
+      ],
+      "evidence_required": [
+        "response of reading User/Contact records as guest"
+      ],
+      "verification": "Attempt a read-only listing of users as guest through the UI API. Phase 3b only checks whether the User object is in the guest's UI API object directory (object-level reach, never a record); a record-level listing test is still pending.",
+      "rule_ids": [],
+      "implemented": true
+    },
+    {
+      "id": "XC-SHARE-005",
+      "title": "Sharing rules and groups do not widen external access unintentionally",
+      "requirement": "Public groups can be nested and may include external users; super-user access should be sparing.",
+      "section": "External User Access Best Practices",
+      "source_url": "https://help.salesforce.com/s/articleView?id=platform.networks_access_best_practices.htm&type=5",
+      "observability": "not_observable",
+      "confidence": "direct",
+      "planned_phase": "future_white_box",
+      "applies_to": [
+        "authenticated"
+      ],
+      "evidence_required": [
+        "sharing rules, public group and role metadata"
+      ],
+      "verification": "Group and rule membership is metadata.",
+      "rule_ids": [],
+      "implemented": false
+    },
+    {
+      "id": "XC-SHARE-006",
+      "title": "Guest-created records are owned by a default active user",
+      "requirement": "Records created by guests must be assigned to a default owner; guests cannot own records.",
+      "section": "Guest User Security Policies",
+      "source_url": "https://help.salesforce.com/s/articleView?id=sf.networks_guest_policies_timelines.htm&type=5",
+      "observability": "not_observable",
+      "confidence": "direct",
+      "planned_phase": "future_white_box",
+      "applies_to": [
+        "guest"
+      ],
+      "evidence_required": [
+        "guest default owner / record ownership metadata"
+      ],
+      "verification": "Ownership assignment is server-side and not visible to the creator.",
+      "rule_ids": [],
+      "implemented": false
+    }
+  ],
+  "schema_version": 2,
+  "retrieved_on": "2026-12-14",
+  "covers_rules": []
+}

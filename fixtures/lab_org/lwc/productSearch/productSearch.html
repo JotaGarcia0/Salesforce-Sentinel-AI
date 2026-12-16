@@ -1,0 +1,6 @@
+<template>
+    <lightning-input label="Search" onchange={handleSearch}></lightning-input>
+    <template for:each={products} for:item="p">
+        <div key={p.Id}>{p.Name} ({p.ProductCode})</div>
+    </template>
+</template>

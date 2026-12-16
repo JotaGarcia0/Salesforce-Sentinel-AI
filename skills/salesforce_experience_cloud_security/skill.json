@@ -1,0 +1,30 @@
+{
+  "id": "salesforce_experience_cloud_security",
+  "title": "Experience Cloud security",
+  "description": "Exposure of Experience Cloud sites: guest access, sharing sets, Aura/LWR traffic, site security settings.",
+  "status": "seed",
+  "covers_rules": [
+    "RECON-HDR-001",
+    "RECON-COOKIE-001",
+    "RECON-CORS-001"
+  ],
+  "audit_guidance": [
+    "Identify Aura vs LWR sites from traffic",
+    "Check security headers/cookies on site documents",
+    "Guest-user and sharing-set review requires org metadata (Phase 2)"
+  ],
+  "expected_evidence": [
+    "HAR entries",
+    "response headers"
+  ],
+  "references": [
+    {
+      "title": "OWASP Top 10 2021",
+      "url": "https://owasp.org/Top10/"
+    },
+    {
+      "title": "Salesforce Secure Coding Guide",
+      "url": "https://developer.salesforce.com/docs/atlas.en-us.secure_coding_guide.meta/secure_coding_guide/"
+    }
+  ]
+}

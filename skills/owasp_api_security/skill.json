@@ -1,0 +1,30 @@
+{
+  "id": "owasp_api_security",
+  "title": "OWASP API security",
+  "description": "OWASP API Top 10 (BOLA, BOPLA, business flows).",
+  "status": "seed",
+  "covers_rules": [
+    "AURA-BOLA-001",
+    "LWC-RESP-002"
+  ],
+  "audit_guidance": [
+    "Map findings to API Top 10 categories"
+  ],
+  "expected_evidence": [
+    "Finding references"
+  ],
+  "references": [
+    {
+      "title": "OWASP API Security Top 10 2023",
+      "url": "https://owasp.org/API-Security/editions/2023/en/0x11-t10/"
+    },
+    {
+      "title": "OWASP API Security 2023 - API1 BOLA",
+      "url": "https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/"
+    },
+    {
+      "title": "OWASP API Security 2023 - API3 BOPLA",
+      "url": "https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "salesforce_sharing_security",
+  "title": "Sharing model security",
+  "description": "OWD, sharing rules, Experience Cloud sharing and sharing keywords.",
+  "status": "seed",
+  "covers_rules": [
+    "AURA-SHARING-001"
+  ],
+  "audit_guidance": [
+    "Declare sharing mode explicitly",
+    "Effective exposure depends on OWD and sharing rules (Phase 2 metadata)"
+  ],
+  "expected_evidence": [
+    "Apex class declaration",
+    "sharing metadata"
+  ],
+  "references": [
+    {
+      "title": "Apex Developer Guide - sharing keywords",
+      "url": "https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_classes_keywords_sharing.htm"
+    }
+  ]
+}

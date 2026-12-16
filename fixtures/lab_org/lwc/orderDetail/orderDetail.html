@@ -1,0 +1,7 @@
+<template>
+    <template lwc:if={order}>
+        <h2>{order.OrderNumber}</h2>
+        <p>{order.Status} - {order.TotalAmount}</p>
+        <lightning-button label="Cancel" onclick={handleCancel}></lightning-button>
+    </template>
+</template>

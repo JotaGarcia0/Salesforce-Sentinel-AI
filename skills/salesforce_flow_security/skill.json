@@ -1,0 +1,19 @@
+{
+  "id": "salesforce_flow_security",
+  "title": "Flow security",
+  "description": "Flows running in system context, record access and screen flow exposure.",
+  "status": "planned",
+  "covers_rules": [],
+  "audit_guidance": [
+    "Requires org metadata (Phase 2)"
+  ],
+  "expected_evidence": [
+    "Flow metadata"
+  ],
+  "references": [
+    {
+      "title": "Salesforce Secure Coding Guide",
+      "url": "https://developer.salesforce.com/docs/atlas.en-us.secure_coding_guide.meta/secure_coding_guide/"
+    }
+  ]
+}

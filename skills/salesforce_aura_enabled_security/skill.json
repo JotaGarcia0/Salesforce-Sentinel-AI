@@ -1,0 +1,40 @@
+{
+  "id": "salesforce_aura_enabled_security",
+  "title": "@AuraEnabled security",
+  "description": "Authorization, CRUD/FLS, sharing and context of methods reachable from the browser.",
+  "status": "active",
+  "covers_rules": [
+    "AURA-BOLA-001",
+    "AURA-CRUD-001",
+    "AURA-EXPOSE-001",
+    "AURA-SHARING-001",
+    "AURA-ERR-001",
+    "AURA-BB-001"
+  ],
+  "audit_guidance": [
+    "Client-controlled Ids must be tied to the caller (account/contact) on the server",
+    "'with sharing' alone is not authorization; check CRUD/FLS and execution context"
+  ],
+  "expected_evidence": [
+    "Apex file/line",
+    "observed request parameters"
+  ],
+  "references": [
+    {
+      "title": "LWC Developer Guide - Call Apex Methods",
+      "url": "https://developer.salesforce.com/docs/platform/lwc/guide/apex.html"
+    },
+    {
+      "title": "Apex Developer Guide - sharing keywords",
+      "url": "https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_classes_keywords_sharing.htm"
+    },
+    {
+      "title": "Apex Developer Guide - Enforcing Object and Field Permissions",
+      "url": "https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_classes_perms_enforcing.htm"
+    },
+    {
+      "title": "OWASP API Security 2023 - API1 BOLA",
+      "url": "https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/"
+    }
+  ]
+}
