@@ -170,7 +170,7 @@
   <tr><td>3a</td><td>Motor de validación activa: planes, aprobación una a una, ejecución con guardarraíles</td><td><span class="pill done">Hecha</span></td></tr>
   <tr><td>3b</td><td>Enumeración de permisos de solo lectura por identidad (invitado y autenticado) en sitios LWR</td><td><span class="pill done">Hecha</span></td></tr>
   <tr><td>3c</td><td>Pruebas diferenciales USER_A contra USER_B (repetir llamadas observadas)</td><td><span class="pill todo">Aplazada</span></td></tr>
-  <tr><td>3d</td><td>Pantallas de aprobación y de login de sesión en la UI; informe/PDF de la validación</td><td><span class="pill todo">Pendiente</span></td></tr>
+  <tr><td>3d</td><td>Pantalla <b>Validation</b> en la UI (expectativas, login de sesión, aprobación y ejecución de peticiones); la validación en el informe JSON/PDF</td><td><span class="pill done">Hecha</span></td></tr>
   <tr><td>4</td><td>Consulta de fuentes oficiales (RAG), referencias verificadas, correlación avanzada</td><td><span class="pill todo">Pendiente</span></td></tr>
   <tr><td>Futuro</td><td>Caja blanca real con la CLI <code>sf</code> (metadatos, Code Analyzer, Flows) en solo lectura</td><td><span class="pill todo">Aparcada</span></td></tr>
 </table>
@@ -234,7 +234,7 @@ La capa de IA solo se ha ejercitado con un proveedor simulado, y la validación 
 
 <!-- ============================================================ -->
 <section id="validacion">
-<h2>6. Validación activa (fases 3a y 3b)</h2>
+<h2>6. Validación activa (fases 3a, 3b y 3d)</h2>
 <p>El análisis pasivo solo <i>mira</i> lo que ya tienes. La validación activa <i>envía peticiones reales</i> a un sitio para comprobar una sospecha. Por eso está muy acotada.</p>
 
 <h3>El ciclo, en cuatro pasos</h3>
@@ -256,7 +256,17 @@ La capa de IA solo se ha ejercitado con un proveedor simulado, y la validación 
 <p>Sin saber qué <i>debería</i> poder leer el invitado, el sistema solo puede hacer un <b>inventario</b>. Si declaras tus expectativas (por ejemplo “el invitado solo debe leer Product2”), el resultado pasa a ser <b>cumple / no cumple</b>: los objetos de más se confirman como desviación y los conformes quedan como “cumplidos”. Sin expectativas, los objetos sensibles por defecto (Contact, User, Case…) quedan en <code>VALIDATION_REQUIRED</code> para que una persona los revise.</p>
 
 <h3>Sesiones de usuario</h3>
-<p>Para probar como USER_A o USER_B, <b>tú inicias sesión a mano</b> en una ventana de navegador visible (MFA incluido). Las credenciales nunca pasan por Sentinel y las cookies de sesión solo se guardan <b>en memoria</b>: se pierden al cerrar el programa.</p>
+<p>Para probar como USER_A o USER_B, <b>tú inicias sesión a mano</b> en una ventana de navegador visible (MFA incluido). Las credenciales nunca pasan por Sentinel y las cookies de sesión (solo las de dominios permitidos) se guardan <b>en memoria</b>: se pierden al cerrar el programa y nunca aparecen en registros ni informes. Desde la pantalla <b>Validation</b> pulsas “Open the login browser”, se abre una ventana en el equipo donde corre la API, inicias sesión y confirmas con “I have logged in”. Esto funciona en uso local; <b>no en Docker ni en un servidor sin pantalla</b> (allí sigue valiendo la CLI).</p>
+
+<h3>La pantalla Validation, paso a paso</h3>
+<ol class="steps">
+  <li><b>Escribe tu nombre</b> arriba: queda registrado con cada aprobación y cada ejecución.</li>
+  <li><b>1 · Expected access:</b> declara qué debería poder leer y crear cada persona (invitado / autenticado) y guarda.</li>
+  <li><b>2 · Identities:</b> el invitado siempre está disponible; para USER_A/USER_B abre el navegador de login y confirma.</li>
+  <li><b>3 · Plans and approvals:</b> pulsa “Build a new plan” (no envía nada), revisa cada petición exacta y apruébala o recházala. Después pulsa “Run N approved request(s)”. Si las respuestas hacen necesarias más peticiones, aparece un plan derivado que se aprueba igual.</li>
+  <li>Al terminar se actualizan <b>Control Coverage</b> y <b>Findings</b>, y el informe JSON/PDF incluye una sección de <b>validación</b> con los planes, quién aprobó qué y los resultados (sin cookies ni cabeceras).</li>
+</ol>
+<p>Los dominios que se pueden contactar son siempre los de la lista global de <b>Settings &gt; Allowed domains</b>; el alcance de una auditoría solo puede reducirla.</p>
 
 <h3>Pruebas de escritura</h3>
 <p>Hay 4 comprobaciones que modifican datos (<code>XC-AUTH-004</code>, <code>XC-GUIDE-004</code>, <code>XC-APEX-002</code>, <code>XC-FLOW-002</code>). Están decididas pero <b>todavía no implementadas</b>. Cuando existan exigirán una aprobación separada por prueba, una confirmación explícita y que la auditoría esté marcada como datos sintéticos.</p>
@@ -439,9 +449,9 @@ Con el entorno activado también sirven <code>sentinel-api</code> y <code>stream
 
 <h3>Probar la validación activa (opcional, solo contra un sitio de laboratorio tuyo)</h3>
 <ol class="steps">
-  <li>Añade el host de tu sandbox a <code>SENTINEL_ALLOWED_DOMAINS</code> en <code>.env</code> y reinicia la API.</li>
-  <li>Ten una auditoría ejecutada con un HAR de ese sitio (de la UI o de <code>sentinel crawl</code>). Anota su identificador (<code>AUD-…</code>), visible en la tabla de auditorías del <b>Dashboard</b> y en la salida de la CLI.</li>
-  <li>Lanza (la validación se hace por ahora <b>solo desde la CLI</b>):
+  <li>Añade el host de tu sandbox en <b>Settings &gt; Allowed domains</b> (o en <code>SENTINEL_ALLOWED_DOMAINS</code> del <code>.env</code>, que es el valor inicial) y guarda.</li>
+  <li>Ten una auditoría ejecutada con un HAR de ese sitio (de la UI o de <code>sentinel crawl</code>).</li>
+  <li><b>Desde la UI (recomendado):</b> abre <b>Validation</b> y sigue los pasos de la sección 6. <b>Desde la CLI</b> (alternativa, o si la API corre sin pantalla): anota el identificador (<code>AUD-…</code>, visible en el <b>Dashboard</b>) y lanza:
 <pre><code>.venv\Scripts\python.exe -m sentinel.cli validate --audit-id AUD-XXXX --approved-by "tu.nombre" `
   --expect-read guest=Product2 --expect-create guest=</code></pre></li>
   <li>El programa te muestra cada petición exacta; responde <code>y</code> para aprobarla o cualquier otra tecla para rechazarla. Tras el primer plan puede ofrecerte un plan derivado, que también se aprueba petición a petición.</li>
@@ -457,16 +467,17 @@ Con el entorno activado también sirven <code>sentinel-api</code> y <code>stream
   <tr><th>Pantalla</th><th>Para qué sirve</th></tr>
   <tr><td><b>Dashboard</b></td><td>Lista de auditorías, resumen de la seleccionada, prioridades, cadenas de ataque (hipótesis) y consumo de IA.</td></tr>
   <tr><td><b>New Audit</b></td><td>Crear la auditoría, adjuntar entradas (HAR, mapa del sitio, Apex, LWC, metadatos) y ejecutarla. Incluye la opción <b>explorador autónomo como guest</b> (ver sección 11).</td></tr>
-  <tr><td><b>Agent Execution</b></td><td>Qué hizo cada agente, uso de IA, salidas del razonamiento y propuestas de validación (se muestran, pero aún no se aprueban desde aquí).</td></tr>
+  <tr><td><b>Agent Execution</b></td><td>Qué hizo cada agente, uso de IA, salidas del razonamiento y propuestas de validación (se muestran; las peticiones de validación se aprueban en <b>Validation</b>).</td></tr>
   <tr><td><b>Findings</b></td><td>Hallazgos agrupados por cubo (A–E) con filtros por severidad, estado, agente, origen (IA o reglas) y búsqueda de texto.</td></tr>
   <tr><td><b>Finding Detail</b></td><td>Un hallazgo a fondo: qué falla, remediación, evidencias, limitaciones, correlación, historial, referencias y decisión humana (aceptar riesgo, falso positivo…).</td></tr>
+  <tr><td><b>Validation</b></td><td>Validación activa: expectativas por persona, login de sesión USER_A/USER_B, construcción de planes, aprobación una a una, ejecución y planes derivados.</td></tr>
   <tr><td><b>Control Coverage</b></td><td>La matriz de los 55 controles y su estado.</td></tr>
   <tr><td><b>Site Map</b></td><td>El mapa de páginas y acciones descubiertas por el explorador.</td></tr>
   <tr><td><b>Knowledge Base</b></td><td>Las fichas (“skills”) de conocimiento que leen los agentes, con su guía, evidencias esperadas y referencias (aún sin verificar).</td></tr>
   <tr><td><b>Settings</b></td><td>Guardarraíles editables (dominios, límites), configuración de IA en solo lectura y ajustes por agente.</td></tr>
 </table>
 <p>La barra lateral siempre muestra el estado de la API y el selector de la auditoría activa.</p>
-<div class="callout warn"><b>Todavía no está en la UI</b>Aprobar peticiones de validación, iniciar sesión como USER_A/USER_B y explorar el sitio con sesión iniciada. Se hace por CLI porque el navegador de login y la API son procesos distintos y no comparten memoria. Es la fase 3d. Lo que sí está en la UI es la exploración anónima (guest).</div>
+<div class="callout warn"><b>Todavía no está en la UI</b>Explorar el sitio con sesión iniciada (USER_A/USER_B): sigue siendo por CLI con <code>--login</code>. En la UI sí puedes explorar como invitado, iniciar sesión de identidad para la validación y aprobar/ejecutar peticiones. El navegador de login se abre en el equipo que ejecuta la API, así que necesita pantalla (no vale en Docker).</div>
 </section>
 
 <!-- ============================================================ -->
@@ -481,7 +492,7 @@ Con el entorno activado también sirven <code>sentinel-api</code> y <code>stream
 <p>Opciones útiles en todos: <code>--llm</code> (consentimiento de IA), <code>--synthetic</code> (datos de laboratorio), <code>--identity guest|authenticated</code>, <code>--out carpeta</code>. Usa <code>--help</code> para el resto.</p>
 
 <h3>Pruebas automáticas</h3>
-<pre><code>.venv\Scripts\python.exe -m pytest -q                      <span class="c"># ~260 tests, sin red y sin clave (unos 4 minutos)</span>
+<pre><code>.venv\Scripts\python.exe -m pytest -q                      <span class="c"># ~290 tests, sin red y sin clave (unos 4 minutos)</span>
 .venv\Scripts\python.exe -m ruff check src tests skills    <span class="c"># comprobación de estilo</span>
 
 <span class="c"># OPCIONAL: primera ejecución real contra la API de Anthropic (cuesta dinero, tope ~1,5 USD)</span>
@@ -505,11 +516,12 @@ $env:SENTINEL_LIVE_LLM_TESTS="1"
 <details><summary>La exploración falla con un error 503 / “Playwright”</summary><p>Falta el navegador del explorador: <code>python -m playwright install chromium</code> y reinicia la API.</p></details>
 <details><summary>El puerto 8000 u 8501 ya está en uso</summary><p>Hay otro proceso (o una instancia anterior). Ciérrala, o cambia el puerto: <code>$env:SENTINEL_API_PORT="8010"</code> para la API (y <code>$env:SENTINEL_API_URL="http://127.0.0.1:8010"</code> para la UI), o <code>--server.port 8502</code> para Streamlit.</p></details>
 <details><summary>Los agentes dicen “LLM reasoning was not enabled”</summary><p>Es normal sin clave o sin consentimiento: están usando las reglas. Para IA: clave en <code>.env</code>, reiniciar la API y marcar el consentimiento al crear la auditoría.</p></details>
-<details><summary>La validación rechaza una petición por “dominio no permitido”</summary><p>El host no está en <code>SENTINEL_ALLOWED_DOMAINS</code> (ni en los dominios de la auditoría). Añádelo y reinicia la API.</p></details>
+<details><summary>La validación rechaza una petición por “dominio no permitido”</summary><p>El host no está en la lista global de <b>Settings &gt; Allowed domains</b> (por defecto <code>SENTINEL_ALLOWED_DOMAINS</code>) o queda fuera del alcance de la auditoría. Añádelo en Settings y guarda; no hace falta reiniciar. Los planes ya creados no cambian: construye uno nuevo.</p></details>
 <details><summary>Un control de la validación sale como NOT_OBSERVED</summary><p>La respuesta no permitió concluir (por ejemplo un 404 en la ruta de la UI API, o una sesión caducada). Es el comportamiento correcto: no se asume que cumple. Revisa el detalle de la ejecución.</p></details>
 <details><summary>La auditoría de la CLI no aparece en la UI</summary><p>Ambas deben ejecutarse desde la misma carpeta del proyecto (usan <code>./data</code>), o apuntar a la misma <code>SENTINEL_DATA_DIR</code>.</p></details>
 <details><summary>El explorador falla al abrir el navegador</summary><p>Falta Chromium: <code>python -m playwright install chromium</code>.</p></details>
-<details><summary>“Se perdió la sesión de USER_A”</summary><p>Las sesiones viven solo en memoria: se pierden al cerrar el proceso. Vuelve a iniciar sesión con <code>--login</code>.</p></details>
+<details><summary>“Se perdió la sesión de USER_A”</summary><p>Las sesiones viven solo en memoria: se pierden al reiniciar la API. Vuelve a iniciar sesión desde <b>Validation &gt; Identities</b> (o con <code>--login</code> en la CLI).</p></details>
+<details><summary>En Validation, el login falla o no se abre ninguna ventana</summary><p>El navegador se abre en el equipo que ejecuta la API y necesita Chromium (<code>python -m playwright install chromium</code>) y una pantalla. Comprueba también que el host de la URL de login está en <b>Settings &gt; Allowed domains</b>.</p></details>
 </section>
 
 <!-- ============================================================ -->
@@ -524,7 +536,7 @@ $env:SENTINEL_LIVE_LLM_TESTS="1"
   <li><b>Metadatos</b> (perfiles, permission sets, sharing, flujos): se almacenan pero no se analizan hasta la fase de caja blanca.</li>
   <li><b>Postura:</b> el nivel de CSP se infiere de la cabecera servida; el estado de Locker/LWS no es observable; sin cuerpos de respuesta en el HAR, algunos controles quedan “no observados”.</li>
   <li><b>Validación activa:</b> solo LWR; ruta no documentada; nivel de objeto, no de registro; las identidades autenticadas solo se inventarían.</li>
-  <li><b>Producto:</b> sin autenticación (solo local); los costes son estimaciones y el presupuesto puede superarse como máximo en una llamada; volver a ejecutar el análisis reconstruye el informe y no arrastra los hallazgos confirmados antes por el motor (sus planes y resultados sí se conservan).</li>
+  <li><b>Producto:</b> sin autenticación (solo local); los costes son estimaciones y el presupuesto puede superarse como máximo en una llamada; volver a ejecutar el análisis reconstruye el informe pero conserva los hallazgos confirmados por el motor y el registro de operaciones; el login desde la UI abre el navegador en el equipo de la API (no funciona en Docker ni sin pantalla).</li>
   <li><b>Los HAR conservan los cuerpos de respuesta</b> (son lo que se analiza): usa datos sintéticos.</li>
 </ul>
 <p>El detalle completo está en <code>docs/limitations.md</code> y la arquitectura en <code>docs/architecture.md</code>.</p>
@@ -534,7 +546,6 @@ $env:SENTINEL_LIVE_LLM_TESTS="1"
 <h2>17. Qué falta por hacer</h2>
 <ul>
   <li><b>3c:</b> pruebas diferenciales USER_A frente a USER_B (<code>XC-SHARE-002</code>, <code>XC-MODEL-002</code>, <code>XC-FLOW-001</code>, <code>XC-APEX-003</code>) y ejecución de las propuestas de validación que redactan los agentes de IA.</li>
-  <li><b>3d:</b> aprobación y login de sesión desde la UI; actualización del informe y del PDF con la validación.</li>
   <li><b>Pruebas de escritura:</b> las 4 comprobaciones, con aprobación separada y datos sintéticos.</li>
   <li><b>Fase 4:</b> fuentes oficiales (RAG), referencias verificadas, correlación avanzada.</li>
   <li><b>Caja blanca real</b> con la CLI de Salesforce, metadatos, Code Analyzer y Flows.</li>
@@ -793,7 +804,7 @@ $env:SENTINEL_LIVE_LLM_TESTS="1"
 </section>
 
 <footer>
-  Salesforce Sentinel AI · documentación no técnica generada con el estado del proyecto a 14/12/2026 (fases 0–3b). Para detalle técnico consulta <code>README.md</code>, <code>docs/architecture.md</code> y <code>docs/limitations.md</code>.
+  Salesforce Sentinel AI · documentación no técnica generada con el estado del proyecto a 16/12/2026 (fases 0–3b y 3d; la 3c está aplazada). Para detalle técnico consulta <code>README.md</code>, <code>docs/architecture.md</code> y <code>docs/limitations.md</code>.
 </footer>
 
 </main>

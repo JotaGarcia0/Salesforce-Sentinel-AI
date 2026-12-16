@@ -73,6 +73,7 @@ class PdfReportWriter:
             for f in items:
                 s.extend(self._finding(f))
         s += self._coverage(report)
+        s += self._validation(report)
         s += self._appendix(report)
         doc.build(s, onFirstPage=self._footer, onLaterPages=self._footer)
         return buf.getvalue()
@@ -203,6 +204,40 @@ class PdfReportWriter:
         t.setStyle(TableStyle(style))
         out.append(t)
         out.append(_p("Catalogue read on: " + ", ".join(f"{k} ({v or '?'})" for k, v in cov.get("catalogue_retrieved_on", {}).items()), self.small))
+        return out
+
+    def _validation(self, r: Report) -> list:
+        val = r.validation
+        if not val or not val.get("plans"):
+            return []
+        totals = val.get("totals", {})
+        out: list = [
+            PageBreak(), Paragraph("Active validation (human-approved requests)", self.h1),
+            _p("Every request below was approved one by one by the person named, bound to the exact content shown, and sent through the scope guard "
+               "(allowlist, rate limit, request budget). Cookies and headers are never part of this record. An outcome describes what that single "
+               "request showed; it is not a severity statement.", self.small),
+            _p("Items: " + ", ".join(f"{k} {v}" for k, v in totals.items() if v), self.small), Spacer(1, 4),
+        ]
+        outcome_color = {"EXPECTED": "#2b8a3e", "DEVIATION": "#c92a2a", "INCONCLUSIVE": "#e8a317", "INFORMATIONAL": "#4263eb"}
+        for plan in val["plans"]:
+            title = f"Plan {plan['id']}" + (f" (follow-up of {plan['parent_plan_id']})" if plan.get("parent_plan_id") else "")
+            run = f" - last run by {plan['last_run_by']} at {plan['last_run_at']}" if plan.get("last_run_by") else " - never run"
+            out += [Paragraph(title, self.h3), _p(run.lstrip(" -"), self.small)]
+            for note in plan.get("notes", []):
+                out.append(_p("Note: " + note, self.small))
+            rows = [["Request", "Identity", "Status", "Approved by", "Result"]]
+            style = [("GRID", (0, 0), (-1, -1), 0.25, colors.lightgrey), ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e9ecef")), ("FONTSIZE", (0, 0), (-1, -1), 7.2), ("VALIGN", (0, 0), (-1, -1), "TOP")]
+            for i, item in enumerate(plan["items"], start=1):
+                result = (item["outcome"] + ": " if item.get("outcome") else "") + (item.get("summary") or "")
+                rows.append([
+                    _p(f"{item['kind']} {item['method']} {item['url']}"[:230], self.code), _p(item["identity"], self.small), _p(item["status"], self.small),
+                    _p(item.get("approved_by") or "-", self.small), _p(result[:300], self.small),
+                ])
+                if item.get("outcome"):
+                    style.append(("TEXTCOLOR", (4, i), (4, i), colors.HexColor(outcome_color.get(item["outcome"], "#000000"))))
+            t = Table(rows, colWidths=[56 * mm, 20 * mm, 20 * mm, 24 * mm, 55 * mm], repeatRows=1)
+            t.setStyle(TableStyle(style))
+            out += [t, Spacer(1, 6)]
         return out
 
     def _appendix(self, r: Report) -> list:

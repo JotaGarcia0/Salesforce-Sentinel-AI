@@ -68,6 +68,46 @@ class SentinelClient:
     def run(self, audit_id: str) -> dict:
         return self._json("POST", f"/audits/{audit_id}/run")
 
+    # ---- active validation (Phase 3)
+    def get_audit(self, audit_id: str) -> dict:
+        return self._json("GET", f"/audits/{audit_id}")
+
+    def put_expectations(self, audit_id: str, body: dict) -> dict:
+        return self._json("PUT", f"/audits/{audit_id}/expectations", json=body)
+
+    def create_plan(self, audit_id: str) -> dict:
+        return self._json("POST", f"/audits/{audit_id}/validation/plans")
+
+    def plans(self, audit_id: str) -> list[dict]:
+        return self._json("GET", f"/audits/{audit_id}/validation/plans")
+
+    def approve_item(self, plan_id: str, item_id: str, payload: dict) -> dict:
+        return self._json("POST", f"/validation/plans/{plan_id}/items/{item_id}/approve", json=payload)
+
+    def reject_item(self, plan_id: str, item_id: str, payload: dict) -> dict:
+        return self._json("POST", f"/validation/plans/{plan_id}/items/{item_id}/reject", json=payload)
+
+    def run_plan(self, plan_id: str, run_by: str) -> dict:
+        return self._json("POST", f"/validation/plans/{plan_id}/run", json={"run_by": run_by})
+
+    def loaded_sessions(self) -> list[str]:
+        return self._json("GET", "/validation/sessions")
+
+    def clear_session(self, label: str) -> list[str]:
+        return self._json("DELETE", f"/validation/sessions/{label}")
+
+    def start_login(self, audit_id: str, payload: dict) -> dict:
+        return self._json("POST", f"/audits/{audit_id}/validation/logins", json=payload)
+
+    def logins(self, audit_id: str) -> list[dict]:
+        return self._json("GET", f"/audits/{audit_id}/validation/logins")
+
+    def finish_login(self, audit_id: str, label: str) -> dict:
+        return self._json("POST", f"/audits/{audit_id}/validation/logins/{label}/finish", timeout=120)
+
+    def cancel_login(self, audit_id: str, label: str) -> dict:
+        return self._json("POST", f"/audits/{audit_id}/validation/logins/{label}/cancel", timeout=60)
+
     def report(self, audit_id: str) -> dict | None:
         try:
             return self._json("GET", f"/audits/{audit_id}/report")

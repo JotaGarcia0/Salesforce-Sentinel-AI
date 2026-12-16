@@ -31,7 +31,7 @@ Read this before trusting a report. The tool reports **hypotheses with evidence*
 - Third-party script inventory comes from the captured HTML and script requests; scripts injected later by JavaScript without a request in the HAR are missed.
 - The coverage matrix lists all 55 controls: 28 passive (evaluated or `NOT_EVALUATED`/`NOT_OBSERVED` when the capture lacks data), 16 `PENDING_PHASE_3` and 11 `NOT_VERIFIABLE_BLACK_BOX`. `MET` only means the captured pages/headers satisfy the control, not that the whole site does.
 
-## Active validation (Phase 3, in progress)
+## Active validation (Phase 3: 3a, 3b, 3d done; 3c pending)
 - 3a: plans, per-item approval bound to a content hash, guarded execution, engine-confirmed findings and coverage (`XC-ENC-002`, one anonymous plain-HTTP GET per allowlisted host).
 - 3b: read-only UI API enumeration (`XC-DECL-001/002`, `XC-GUIDE-002/003`, `XC-SHARE-003/004`): the object directory per identity, then, in a **separate follow-up
   plan that needs its own approval**, the object-info batches that expose create/update/delete flags. The other 8 active controls stay `PENDING_PHASE_3`
@@ -45,10 +45,13 @@ Read this before trusting a report. The tool reports **hypotheses with evidence*
 - A control covered by several batches is `MET` only when every batch ran and passed. A partial run is `NOT_OBSERVED`.
 - Authenticated identities are inventoried only (`INFO`): their permission flags are not judged against a guest-style rule.
 - `XC-SHARE-004` only checks the object directory of the guest; field-level and record-level sharing are not verified.
-- Sessions (USER_A / USER_B / guest) are captured by a human login in a visible browser and kept **in memory only**. They are lost when the process ends;
-  the API process and the CLI process do not share them, so identity-based tests are launched from the CLI for now (the UI cannot log in yet).
-- A re-run of the audit analysis rebuilds the report: findings confirmed earlier by the validation engine are not carried over (the plans and their results
-  stay stored and are counted in the coverage matrix of the newest validation run).
+- 3d: the **Validation** page in the UI lists the plans, approves/rejects each request (bound to its content hash), runs the approved ones and shows the follow-up plan.
+  The report JSON/PDF carry a validation record (plans, who approved what, outcomes; never cookies or headers). It is recomputed on export, so later approvals appear.
+- Sessions (USER_A / USER_B / guest) are captured by a human login in a visible browser and kept **in memory only**. From the UI ("Start login" / "I have logged in")
+  the browser opens **on the machine that runs the API**: it works when API and browser share a desktop (local use) and **not in Docker or on a headless server**.
+  Only cookies of allowlisted hosts are kept. Sessions are lost when the API restarts, and CLI and API do not share them.
+- The allowlist used for crawl, validation and login is the one edited in Settings (default: `SENTINEL_ALLOWED_DOMAINS`). A per-audit scope can only narrow it.
+- A re-run of the audit analysis rebuilds the report but **carries over** the findings confirmed by the validation engine and the operation log of that audit.
 - `CONFIRMED` means the approved request reproduced the documented deviation; it is not a severity statement and covers only what that request exercised.
 ## Explorer
 - The explorer can be started from the UI (New Audit: option at creation, or the "Autonomous explorer (guest)" tab) / `POST /audits/{id}/crawl`, but only **anonymously**:
@@ -64,6 +67,6 @@ Read this before trusting a report. The tool reports **hypotheses with evidence*
 
 ## Product
 - No authentication layer: API and UI are meant for localhost (both bind to `127.0.0.1`).
-- Validation proposals written by agents are displayed but cannot be executed or approved in-product until Phase 3.
+- Validation proposals written by agents are displayed but cannot be executed or approved in-product until Phase 3c.
 - Costs are estimates; budgets can be overshot by at most one call because they are checked before, not after, each call.
 - HAR response bodies are kept (they are the subject of analysis): use synthetic data. Credentials/cookies/tokens are redacted on upload.

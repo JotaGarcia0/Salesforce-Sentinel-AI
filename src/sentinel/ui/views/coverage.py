@@ -39,6 +39,6 @@ def render(client) -> None:
         st.markdown(
             "- ✅ **MET** / ❌ **NOT_MET**: a passive check evaluated the captured traffic. `Inferred` means the status is an inference, not a direct reading.\n"
             "- ❔ **NOT_OBSERVED**: the capture lacks what is needed (for example no login page or no response bodies). It is **not** a pass.\n"
-            "- ⏳ **PENDING_PHASE_3**: needs active requests (read-only or write) with allowlist, rate limits and human approval.\n"
+            "- ⏳ **PENDING_PHASE_3**: needs active requests (read-only or write) with allowlist, rate limits and human approval. Run the ones that exist from the **Validation** page; this table updates afterwards.\n"
             "- 🚫 **NOT_VERIFIABLE_BLACK_BOX**: depends on org setup, metadata or source (for example encryption at rest, OWD, sharing rules)."
         )

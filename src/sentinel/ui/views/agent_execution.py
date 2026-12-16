@@ -78,8 +78,9 @@ def render(client) -> None:
         st.caption("No validation was proposed.")
     else:
         st.warning(
-            "These are PROPOSALS written by agents. Nothing was executed against the target. "
-            "Approving and running them belongs to the exploit-validation engine (Phase 3); until then, run them manually if you decide to."
+            "These are PROPOSALS written by agents. Nothing was executed against the target. The **Validation** page runs the engine's own read-only "
+            "plans (with your approval of each request); turning these agent proposals into executable requests (differential USER_A / USER_B tests) is Phase 3c. "
+            "Until then, run them manually if you decide to."
         )
         for p in props:
             with st.expander(f"[{p['risk']}] {p['title']} · {p['from_agent']}"):

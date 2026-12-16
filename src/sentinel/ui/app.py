@@ -15,11 +15,12 @@ from sentinel.ui.views import (
     new_audit,
     settings,
     site_map,
+    validation,
 )
 
 VIEWS = {
     "Dashboard": dashboard, "New Audit": new_audit, "Agent Execution": agent_execution, "Findings": findings,
-    "Finding Detail": finding_detail, "Control Coverage": coverage, "Site Map": site_map, "Knowledge Base": knowledge_base, "Settings": settings,
+    "Finding Detail": finding_detail, "Control Coverage": coverage, "Validation": validation, "Site Map": site_map, "Knowledge Base": knowledge_base, "Settings": settings,
 }
 
 

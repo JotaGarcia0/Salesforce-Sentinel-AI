@@ -304,7 +304,7 @@ def _guard(call):
         return call()
     except KeyError as exc:
         raise HTTPException(404, f"not found: {exc.args[0]}") from exc
-    except ValueError as exc:
+    except (ValueError, PermissionError) as exc:  # PermissionError: the scope guard refused
         raise HTTPException(400, str(exc)) from exc
 
 
@@ -352,6 +352,42 @@ def run_validation_plan(plan_id: str, body: RunPlanRequest, svc: Svc) -> Validat
 def loaded_sessions(svc: Svc) -> list[str]:
     """Labels of the identities currently loaded in memory (never their cookies)."""
     return svc.sessions.labels()
+
+
+@app.delete("/validation/sessions/{label}", response_model=list[str])
+def clear_session(label: str, svc: Svc) -> list[str]:
+    """Forget one identity (its cookies are dropped from memory)."""
+    svc.sessions.clear(label)
+    return svc.sessions.labels()
+
+
+class LoginRequest(BaseModel):
+    label: str = Field(description="Identity label, e.g. USER_A")
+    login_url: str
+    approved_by: str = Field(description="Named human who logs in and authorises the session capture")
+
+
+@app.post("/audits/{audit_id}/validation/logins", response_model=dict)
+def start_login(audit_id: str, body: LoginRequest, svc: Svc) -> dict[str, Any]:
+    """Open a VISIBLE browser on the machine running the API; the human logs in there and then confirms (``.../finish``)."""
+    return _guard(lambda: svc.start_login(audit_id, body.label, body.login_url, approved_by=body.approved_by))
+
+
+@app.get("/audits/{audit_id}/validation/logins", response_model=list[dict])
+def list_logins(audit_id: str, svc: Svc) -> list[dict[str, Any]]:
+    _audit_or_404(svc, audit_id)
+    return [s.public() for s in svc.logins.states(audit_id)]
+
+
+@app.post("/audits/{audit_id}/validation/logins/{label}/finish", response_model=dict)
+def finish_login(audit_id: str, label: str, svc: Svc) -> dict[str, Any]:
+    """The human confirms the login is done: the cookies of the allowed hosts are read and kept in memory."""
+    return _guard(lambda: svc.logins.finish(audit_id, label).public())
+
+
+@app.post("/audits/{audit_id}/validation/logins/{label}/cancel", response_model=dict)
+def cancel_login(audit_id: str, label: str, svc: Svc) -> dict[str, Any]:
+    return _guard(lambda: svc.logins.cancel(audit_id, label).public())
 
 
 @app.get("/settings", response_model=dict)

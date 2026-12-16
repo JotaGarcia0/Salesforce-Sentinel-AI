@@ -25,7 +25,7 @@ Findings are **never auto-confirmed**. States: `DETECTED`, `POTENTIAL`, `VALIDAT
 | 0 | Architecture, domain model, skills seed | done |
 | 1 | MVP: HAR + Apex + LWC analysis, LLM reasoning agents, autonomous site explorer, API, Streamlit UI, JSON/PDF reports | **done** (see [limitations](docs/limitations.md)) |
 | 2 | Passive black-box Experience Cloud posture: check catalogue (schema v2, 55 documented controls), CSP / clickjack / transport / cookies / scripts / login analysis, plus a control coverage matrix (report, PDF, UI) | **done** (verified on a real Experience Cloud site: pending) |
-| 3 | Active validation (human-approved, allowlisted, rate-limited, synthetic users) + UI API permission enumeration for guest / portal users | **in progress**: 3a done (plans, per-item approval, guarded engine, `sentinel validate`); 3b done (read-only UI API enumeration per identity, LWR only, follow-up plan); 3c-3d pending |
+| 3 | Active validation (human-approved, allowlisted, rate-limited, synthetic users) + UI API permission enumeration for guest / portal users | **in progress**: 3a done (plans, per-item approval, guarded engine, `sentinel validate`); 3b done (read-only UI API enumeration per identity, LWR only, follow-up plan); 3d done (Validation page: approvals, UI-driven human login, validation record in JSON/PDF report); 3c pending (differential USER_A vs USER_B) |
 | 4 | RAG over official sources, verified references, advanced correlation | pending |
 | Future | White box through the `sf` CLI (read-only), metadata, Code Analyzer, Flows | parked |
 

@@ -9,7 +9,7 @@ import streamlit as st
 from sentinel.ui.client import ApiError, SentinelClient, make_http_client
 from sentinel.ui.logic import SEVERITY_ICON
 
-PAGES = ["Dashboard", "New Audit", "Agent Execution", "Findings", "Finding Detail", "Control Coverage", "Site Map", "Knowledge Base", "Settings"]
+PAGES = ["Dashboard", "New Audit", "Agent Execution", "Findings", "Finding Detail", "Control Coverage", "Validation", "Site Map", "Knowledge Base", "Settings"]
 
 
 def get_client() -> SentinelClient:

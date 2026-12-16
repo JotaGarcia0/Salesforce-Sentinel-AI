@@ -18,7 +18,7 @@ from sentinel.core.logging import configure_logging
 from sentinel.coverage import coverage_for_report
 from sentinel.crawler.explorer import Approver, CrawlConfig, SiteExplorer
 from sentinel.crawler.session_capture import capture_session_cookies
-from sentinel.domain.enums import AuditMode
+from sentinel.domain.enums import AgentId, AuditMode
 from sentinel.domain.models import (
     ActorContext,
     Audit,
@@ -33,11 +33,14 @@ from sentinel.domain.validation import ANONYMOUS, Approval, ItemKind, ItemStatus
 from sentinel.llm.factory import build_gateway
 from sentinel.llm.providers import LLMProvider
 from sentinel.orchestration.graph import run_audit
+from sentinel.services.runtime_settings import load_runtime_settings
+from sentinel.services.session_login import SessionLoginManager
 from sentinel.storage.db import Store
 from sentinel.validation.engine import ValidationEngine
 from sentinel.validation.planner import build_plan
 from sentinel.validation.scope import OperationLog, RateLimiter, ScopeGuard
 from sentinel.validation.sessions import SessionStore
+from sentinel.validation.summary import validation_summary
 
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]")
 
@@ -54,6 +57,9 @@ class AuditService:
         self.llm_provider = llm_provider  # None => built from settings per audit (deterministic-only if no key)
         self.http_transport = http_transport
         self.sessions = SessionStore()  # identities for active validation: memory only, never persisted
+        self.login_headless = False  # the human types credentials in a VISIBLE browser; only tests flip this
+        self.login_capture_fn = None  # test seam: replaces the Playwright capture
+        self.logins = SessionLoginManager(self._login_capture)
 
     # ------------------------------------------------------------------ audits
 
@@ -162,7 +168,7 @@ class AuditService:
         cfg = CrawlConfig(start_url=start_url, login_url=login_url, headless=headless, **limits)
         oplog = OperationLog(audit.id)
         oplog.record(approved_by, "CRAWL approved", start_url, True, f"allow_write_actions={allow_write_actions}; domains={scope.allowed_domains}")
-        guard = ScopeGuard(scope, oplog, self.settings.allowed_domains if global_allowlist is None else global_allowlist)
+        guard = ScopeGuard(scope, oplog, self._global_allowlist() if global_allowlist is None else global_allowlist)
         budget = cfg.max_pages * (2 + cfg.max_safe_clicks_per_page) + 50
         explorer = SiteExplorer(
             cfg, guard, oplog, RateLimiter(budget, self.settings.max_requests_per_second * 5),
@@ -219,7 +225,7 @@ class AuditService:
                 "allowed_domains": audit.scope.allowed_domains or [urlsplit(sitemap.start_url).hostname or host],
                 "active_testing_enabled": True, "active_approved_by": decided_by, "destructive_tests_enabled": True,
             })
-            guard = ScopeGuard(scope, oplog, self.settings.allowed_domains if global_allowlist is None else global_allowlist)
+            guard = ScopeGuard(scope, oplog, self._global_allowlist() if global_allowlist is None else global_allowlist)
             if not guard.is_host_allowed(host):
                 raise ValueError(f"host '{host}' is not in the audit allowlist")
             oplog.record(decided_by, "APPROVE write action", target, True, f"kind={action.kind.value}")
@@ -247,16 +253,36 @@ class AuditService:
                 pass
         gateway = build_gateway(self.settings, audit, self.llm_provider)
         ctx = AgentContext(audit=audit, artifacts=Artifacts.load(audit), settings=self.settings, oplog=oplog, gateway=gateway, http_transport=self.http_transport)
+        previous = self.store.get_report(audit.id)
         report = run_audit(ctx)
-        report.coverage = coverage_for_report(report, self.store.list_plans(audit.id)).model_dump(mode="json")
+        if previous is not None:
+            self._carry_over_validation(report, previous)
+        plans = self.store.list_plans(audit.id)
+        report.coverage = coverage_for_report(report, plans).model_dump(mode="json")
+        report.validation = validation_summary(plans)
         self.store.save_report(report)
         return report
+
+    @staticmethod
+    def _carry_over_validation(report: Report, previous: Report) -> None:
+        """A new analysis must not erase what the validation engine proved (or the log of what was sent) in earlier runs."""
+        known = {f.fingerprint for f in report.findings}
+        report.findings = [*report.findings, *[f for f in previous.findings if f.produced_by == AgentId.EXPLOIT_VALIDATION and f.fingerprint not in known]]
+        seen = {(e.at, e.actor, e.operation, e.target) for e in report.operation_log}
+        report.operation_log = [*report.operation_log, *[e for e in previous.operation_log if (e.at, e.actor, e.operation, e.target) not in seen]]
 
     def run_new(self, name: str, mode: AuditMode, inputs: AuditInputs, scope: AuditScope | None = None, **flags) -> Report:
         audit = self.create_audit(name, mode, inputs, scope, **flags)
         return self.run(audit.id)
 
     # ------------------------------------------------------------------ active validation (Phase 3)
+
+    def _global_allowlist(self) -> list[str]:
+        """The hosts any audit may ever contact: the list edited in the UI settings (it starts from the environment's)."""
+        return load_runtime_settings(self.settings).allowed_domains
+
+    def _effective_settings(self) -> Settings:
+        return self.settings.model_copy(update={"allowed_domains": self._global_allowlist()})
 
     def _audit(self, audit_id: str) -> Audit:
         audit = self.store.get_audit(audit_id)
@@ -287,7 +313,7 @@ class AuditService:
     def create_plan(self, audit_id: str) -> ValidationPlan:
         """Build (and store) a validation plan. Nothing is sent: a human must approve each item first."""
         audit = self._audit(audit_id)
-        plan = build_plan(audit, Artifacts.load(audit), self.settings, self.sessions.labels())
+        plan = build_plan(audit, Artifacts.load(audit), self._effective_settings(), self.sessions.labels())
         self.store.save_plan(plan)
         return plan
 
@@ -300,7 +326,7 @@ class AuditService:
         item = plan.item(item_id)
         if item.status not in (ItemStatus.PROPOSED, ItemStatus.APPROVED, ItemStatus.BLOCKED):
             raise ValueError(f"item is {item.status.value}: only a proposed item can be approved")
-        guard = ScopeGuard(audit.scope, OperationLog(audit.id), self.settings.allowed_domains)
+        guard = ScopeGuard(audit.scope, OperationLog(audit.id), self._global_allowlist())
         host = urlsplit(item.request.url).hostname or ""
         if not guard.is_host_allowed(host):
             raise ValueError(f"host '{host}' is not in the audit allowlist: add it to the audit scope before approving")
@@ -337,11 +363,41 @@ class AuditService:
             raise ValueError(f"'{ANONYMOUS}' is reserved for requests without a session")
         scope = audit.scope.model_copy(update={"active_testing_enabled": True, "active_approved_by": approved_by})
         oplog = OperationLog(audit.id)
-        guard = ScopeGuard(scope, oplog, self.settings.allowed_domains)
-        capture = capture_fn or capture_session_cookies
-        cookies = capture(login_url, login_waiter, guard, oplog, actor=approved_by, label=label, headless=headless)
-        cookies = [c for c in cookies if guard.is_host_allowed((c.get("domain") or "").lstrip("."))]
-        return self.sessions.set_cookies(label, cookies)
+        guard = ScopeGuard(scope, oplog, self._global_allowlist())
+        capture = capture_fn or self.login_capture_fn or capture_session_cookies
+        try:
+            cookies = capture(login_url, login_waiter, guard, oplog, actor=approved_by, label=label, headless=headless)
+            cookies = [c for c in cookies if guard.is_host_allowed((c.get("domain") or "").lstrip("."))]
+            kept = self.sessions.set_cookies(label, cookies)
+            oplog.record(approved_by, "SESSION captured", login_url, True, f"{kept} cookie(s) of allowed hosts kept in memory for {label}; values are never stored")
+            return kept
+        finally:
+            self._append_oplog(audit_id, oplog.entries)
+
+    def start_login(self, audit_id: str, label: str, login_url: str, *, approved_by: str) -> dict:
+        """Open a visible browser (on this machine) for a human login; the session is captured when the human confirms."""
+        audit = self._audit(audit_id)
+        if not approved_by.strip():
+            raise ValueError("approved_by is required: logging in as a synthetic identity needs a named human")
+        label = label.strip()
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,31}", label):
+            raise ValueError("the label must start with a letter and use only letters, digits, '_' or '-' (for example USER_A)")
+        if label == ANONYMOUS:
+            raise ValueError(f"'{ANONYMOUS}' is reserved for requests without a session")
+        scope = audit.scope.model_copy(update={"active_testing_enabled": True, "active_approved_by": approved_by})
+        ScopeGuard(scope, OperationLog(audit.id), self._global_allowlist()).check("GET", login_url, actor=approved_by)  # refuse now, not in the background
+        return self.logins.start(audit_id, label, login_url, approved_by).public()
+
+    def _login_capture(self, audit_id: str, label: str, login_url: str, approved_by: str, login_waiter) -> int:
+        return self.capture_session(audit_id, label, login_url, approved_by=approved_by, login_waiter=login_waiter, headless=self.login_headless)
+
+    def _append_oplog(self, audit_id: str, entries: list[OperationLogEntry]) -> None:
+        report = self.store.get_report(audit_id)
+        if report is None or not entries:
+            return
+        report.operation_log = [*report.operation_log, *entries]
+        report.audit = self._audit(audit_id)
+        self.store.save_report(report)
 
     def run_plan(self, plan_id: str, *, run_by: str, transport=None) -> ValidationPlan:
         """Execute the approved items, record the results, add engine-confirmed findings and refresh the coverage matrix."""
@@ -351,7 +407,7 @@ class AuditService:
         if report is None:
             raise ValueError("run the audit first: validation results are attached to its report")
         oplog = OperationLog(audit.id)
-        engine = ValidationEngine(audit, self.settings, self.sessions, oplog, transport=transport or self.http_transport)
+        engine = ValidationEngine(audit, self._effective_settings(), self.sessions, oplog, transport=transport or self.http_transport)
         plan, findings = engine.run(plan, run_by=run_by)
         known = {f.fingerprint for f in report.findings}
         report.findings = [*report.findings, *[f for f in findings if f.fingerprint not in known]]
@@ -365,7 +421,9 @@ class AuditService:
             plan.followup_plan_id, plan.followup_items = follow.id, []
             self.store.save_plan(follow)
         self.store.save_plan(plan)
-        report.coverage = coverage_for_report(report, self.store.list_plans(audit.id)).model_dump(mode="json")
+        plans = self.store.list_plans(audit.id)
+        report.coverage = coverage_for_report(report, plans).model_dump(mode="json")
+        report.validation = validation_summary(plans)
         self.store.save_report(report)
         return plan
 
@@ -375,6 +433,7 @@ class AuditService:
         report = self.store.get_report(audit_id)
         if report is None:
             raise KeyError(audit_id)
+        report.validation = validation_summary(self.store.list_plans(audit_id))  # approvals made after the last run are part of the record
         if fmt == "json":
             return JsonReportWriter.dumps(report).encode("utf-8"), "application/json"
         if fmt == "pdf":

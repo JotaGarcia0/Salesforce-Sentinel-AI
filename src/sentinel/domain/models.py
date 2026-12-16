@@ -344,6 +344,7 @@ class Report(SentinelModel):
     executive_summary: str | None = Field(default=None, description="Only present when an LLM is configured")
     site_map: dict[str, Any] | None = Field(default=None, description="Explorer site map (pages, components, actions, server calls)")
     coverage: dict[str, Any] | None = Field(default=None, description="Control coverage matrix (sentinel.coverage.CoverageMatrix as JSON)")
+    validation: dict[str, Any] | None = Field(default=None, description="Active validation plans: requests, approvers and results (sentinel.validation.summary)")
 
     def by_bucket(self) -> dict[ReportBucket, list[Finding]]:
         out: dict[ReportBucket, list[Finding]] = {b: [] for b in ReportBucket}
